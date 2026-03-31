@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=375, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Flip 7 - 首页</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, 'PingFang SC', 'Helvetica Neue', sans-serif;
+    background: linear-gradient(180deg, #1a1a2e 0%, #16213e 60%, #0f3460 100%);
+    color: #e0e0e0;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+  }
+
+  .page {
+    width: 375px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 30px 24px 40px;
+  }
+
+  /* Logo */
+  .logo-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: 20px;
+    margin-bottom: 24px;
+  }
+  .logo-badge {
+    width: 80px;
+    height: 80px;
+    background: linear-gradient(135deg, #e94560, #c0392b);
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 16px rgba(233, 69, 96, 0.5);
+    transform: rotate(-8deg);
+  }
+  .logo-num {
+    font-size: 48px;
+    font-weight: 900;
+    color: #ffffff;
+    text-shadow: 1px 2px 0 rgba(0,0,0,0.3);
+  }
+  .logo-title {
+    font-size: 36px;
+    font-weight: 900;
+    color: #ffffff;
+    letter-spacing: 6px;
+    margin-top: 12px;
+    text-shadow: 0 1px 6px rgba(233,69,96,0.4);
+  }
+  .logo-sub {
+    font-size: 13px;
+    color: #8899aa;
+    margin-top: 4px;
+    letter-spacing: 2px;
+  }
+
+  /* User section */
+  .user-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 24px;
+  }
+  .avatar-wrap {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 2px solid #e94560;
+  }
+  .avatar-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .nickname-display {
+    font-size: 14px;
+    color: #cdd;
+    margin-top: 6px;
+    text-align: center;
+    background: transparent;
+    border: none;
+    outline: none;
+    width: 100px;
+  }
+
+  /* Action section */
+  .action-section {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .btn-create {
+    width: 100%;
+    height: 48px;
+    line-height: 48px;
+    font-size: 18px;
+    font-weight: 700;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #e94560, #c0392b);
+    color: #fff;
+    border: none;
+    text-align: center;
+    box-shadow: 0 2px 10px rgba(233,69,96,0.4);
+    cursor: pointer;
+  }
+  .join-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .join-input {
+    flex: 1;
+    background: #16213e;
+    border: 1px solid #334466;
+    border-radius: 8px;
+    height: 44px;
+    padding: 0 30px 0 12px;
+    font-size: 18px;
+    color: #e0e0e0;
+    letter-spacing: 6px;
+    text-align: center;
+    outline: none;
+  }
+  .join-input::placeholder {
+    font-size: 13px;
+    letter-spacing: 1px;
+    color: #556677;
+  }
+  .join-icon {
+    position: absolute;
+    right: 10px;
+    color: #4caf50;
+    font-size: 16px;
+  }
+  .btn-join {
+    width: 100%;
+    height: 44px;
+    line-height: 44px;
+    font-size: 16px;
+    border-radius: 8px;
+    background: #16213e;
+    color: #ccd;
+    border: 1px solid #334466;
+    text-align: center;
+    cursor: pointer;
+    margin-top: 8px;
+  }
+
+  /* Rules */
+  .rules-section {
+    width: 100%;
+    background: rgba(22,33,62,0.6);
+    border-radius: 10px;
+    padding: 16px;
+    border: 1px solid #223;
+  }
+  .rules-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #8899aa;
+    letter-spacing: 1px;
+    display: block;
+    margin-bottom: 10px;
+  }
+  .rule-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  .rule-dot { color: #e94560; font-size: 10px; line-height: 20px; flex-shrink: 0; }
+  .rule-text { font-size: 12px; color: #8899aa; line-height: 1.6; }
+</style>
+</head>
+<body>
+
+<div class="page">
+  <!-- Logo -->
+  <div class="logo-section">
+    <div class="logo-badge">
+      <span class="logo-num">7</span>
+    </div>
+    <span class="logo-title">FLIP 7</span>
+    <span class="logo-sub">2~6 人联机桌游</span>
+  </div>
+
+  <!-- User Info (已设置状态) -->
+  <div class="user-section">
+    <div class="avatar-wrap">
+      <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='35' r='22' fill='%23667'/%3E%3Cellipse cx='50' cy='85' rx='30' ry='22' fill='%23667'/%3E%3C/svg%3E" alt="avatar">
+    </div>
+    <span class="nickname-display">Player_A</span>
+  </div>
+
+  <!-- Actions -->
+  <div class="action-section">
+    <button class="btn-create">创建房间</button>
+    <div class="join-input-wrap">
+      <input class="join-input" placeholder="输入 6 位房间码" value="385721" maxlength="6">
+      <span class="join-icon">&#10003;</span>
+    </div>
+    <button class="btn-join">加入房间</button>
+  </div>
+
+  <!-- Rules -->
+  <div class="rules-section">
+    <span class="rules-title">游戏规则简介</span>
+    <div class="rule-item">
+      <span class="rule-dot">&#9679;</span>
+      <span class="rule-text">收集不重复的数字牌，数字越多越高分</span>
+    </div>
+    <div class="rule-item">
+      <span class="rule-dot">&#9679;</span>
+      <span class="rule-text">集齐 7 张数字牌触发 Flip 7，获 +15 奖励</span>
+    </div>
+    <div class="rule-item">
+      <span class="rule-dot">&#9679;</span>
+      <span class="rule-text">抽到重复数字直接爆牌，本轮得分清零</span>
+    </div>
+    <div class="rule-item">
+      <span class="rule-dot">&#9679;</span>
+      <span class="rule-text">总分最先达到 200 分的玩家获胜</span>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

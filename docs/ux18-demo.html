@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UX-18 Demo — F3 自动抽牌体验</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #1a1a1a; color: #e0d5c1; font-family: -apple-system, 'PingFang SC', sans-serif; min-height: 100vh; }
+
+  .container { max-width: 393px; margin: 0 auto; padding: 16px; }
+
+  h2 { color: #d4af37; font-size: 18px; margin: 20px 0 12px; text-align: center; }
+  .subtitle { color: #999; font-size: 12px; text-align: center; margin-bottom: 20px; }
+
+  /* 场景切换 */
+  .tabs { display: flex; gap: 8px; margin-bottom: 16px; justify-content: center; }
+  .tab { padding: 8px 16px; border-radius: 20px; border: 1px solid #444; background: transparent; color: #999; font-size: 13px; cursor: pointer; transition: all .2s; }
+  .tab.active { background: #d4af37; color: #1a1a1a; border-color: #d4af37; font-weight: 600; }
+
+  /* 游戏模拟区 */
+  .game-area { background: #0d0d0d; border-radius: 16px; padding: 16px; border: 1px solid #333; }
+
+  /* 顶部状态栏 */
+  .status-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #2a2a2a; }
+  .turn-hint { font-size: 14px; color: #d4af37; }
+  .f3-badge { background: #e74c3c; color: #fff; font-size: 11px; padding: 2px 8px; border-radius: 10px; font-weight: 600; }
+
+  /* 玩家卡片 */
+  .player-card { background: #1a1a1a; border-radius: 12px; padding: 12px; margin-bottom: 10px; border: 1px solid #333; transition: all .3s; }
+  .player-card.active-turn { border-color: #d4af37; box-shadow: 0 0 12px rgba(212,175,55,.25); }
+  .player-card.busted { opacity: 0.5; border-color: #e74c3c; }
+
+  .player-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .player-name { font-size: 14px; font-weight: 600; }
+  .player-name .you-tag { color: #d4af37; font-size: 11px; font-weight: 400; margin-left: 4px; }
+  .player-score { font-size: 13px; color: #999; }
+
+  .card-area { display: flex; flex-wrap: wrap; gap: 6px; min-height: 32px; }
+  .card { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 32px; padding: 0 6px; border-radius: 6px; font-size: 13px; font-weight: 600; }
+  .card-number { background: #2a3a2a; color: #8fbc8f; border: 1px solid #3a5a3a; }
+  .card-number.new { animation: cardAppear .4s ease-out; }
+  .card-number.bust-highlight { background: #5a2a2a; color: #ff6b6b; border-color: #e74c3c; }
+  .card-sc { background: #2a2a3a; color: #87ceeb; border: 1px solid #3a3a5a; }
+  .card-modifier { background: #3a3a2a; color: #d4af37; border: 1px solid #5a5a3a; }
+
+  @keyframes cardAppear {
+    0% { transform: scale(0.3) translateY(-20px); opacity: 0; }
+    60% { transform: scale(1.1); }
+    100% { transform: scale(1) translateY(0); opacity: 1; }
+  }
+
+  /* 操作栏 — 相对定位容器 */
+  .action-bar { margin-top: 16px; padding-top: 12px; border-top: 1px solid #2a2a2a; position: relative; }
+
+  .btn-row { display: flex; gap: 10px; justify-content: center; padding: 4px 0; }
+  .btn { padding: 12px 32px; border-radius: 25px; border: none; font-size: 15px; font-weight: 600; cursor: pointer; transition: all .2s; }
+  .btn-stay { background: #2a3a5a; color: #87ceeb; }
+  .btn-hit { background: #d4af37; color: #1a1a1a; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* F3 蒙层 — 覆盖在 Hit/Stay 按钮上方 */
+  .f3-overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(13,13,13,.85); backdrop-filter: blur(4px); border-radius: 8px; opacity: 0; pointer-events: none; transition: opacity .3s; }
+  .f3-overlay.visible { opacity: 1; pointer-events: auto; }
+
+  .f3-overlay-label { font-size: 14px; color: #e0d5c1; }
+  .f3-dots { display: flex; gap: 12px; margin-top: 10px; }
+  .f3-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #555; background: transparent; transition: all .4s; }
+  .f3-dot.filled { background: #d4af37; border-color: #d4af37; box-shadow: 0 0 8px rgba(212,175,55,.5); }
+  .f3-dot.current { border-color: #d4af37; animation: dotPulse 1s ease-in-out infinite; }
+  @keyframes dotPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(212,175,55,.4); }
+    50% { box-shadow: 0 0 12px 4px rgba(212,175,55,.3); }
+  }
+
+  /* 其他玩家视角的 F3 进度提示（同样覆盖在操作栏上） */
+  .f3-progress-hint { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(13,13,13,.85); backdrop-filter: blur(4px); border-radius: 8px; font-size: 13px; color: #d4af37; opacity: 0; pointer-events: none; transition: opacity .3s; animation: none; }
+  .f3-progress-hint.visible { opacity: 1; pointer-events: auto; animation: fadeInOut 1.5s ease-in-out infinite; }
+  @keyframes fadeInOut {
+    0%, 100% { opacity: 0.7; }
+    50% { opacity: 1; }
+  }
+
+  /* SC 消耗提示 */
+  .sc-alert { text-align: center; padding: 10px; margin-top: 10px; background: rgba(135,206,235,.1); border: 1px solid rgba(135,206,235,.3); border-radius: 8px; font-size: 13px; color: #87ceeb; animation: scFlash .5s ease; }
+  @keyframes scFlash {
+    0%, 100% { background: rgba(135,206,235,.1); }
+    50% { background: rgba(135,206,235,.25); }
+  }
+
+  /* Bust 提示 */
+  .bust-alert { text-align: center; margin-top: 10px; }
+  .bust-badge { display: inline-block; background: #1a0a0a; border: 2px solid #e74c3c; border-radius: 8px; padding: 6px 20px; font-size: 16px; font-weight: 800; color: #e74c3c; letter-spacing: 2px; box-shadow: 0 0 20px rgba(231,76,60,.3); }
+
+  /* 操作提醒浮窗 */
+  .action-alert { position: fixed; top: 100px; left: 50%; transform: translateX(-50%); background: rgba(212,175,55,.15); border: 1px solid #d4af37; border-radius: 12px; padding: 12px 24px; font-size: 14px; color: #d4af37; text-align: center; z-index: 100; animation: alertSlideIn .3s ease-out; backdrop-filter: blur(8px); }
+  @keyframes alertSlideIn {
+    from { opacity: 0; transform: translateX(-50%) translateY(-20px); }
+    to { opacity: 1; transform: translateX(-50%) translateY(0); }
+  }
+  .action-alert.hide { display: none; }
+
+  /* 控制面板 */
+  .controls { margin-top: 24px; padding: 16px; background: #111; border-radius: 12px; border: 1px solid #333; }
+  .controls h3 { font-size: 14px; color: #999; margin-bottom: 12px; }
+  .control-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .ctrl-btn { padding: 8px 14px; border-radius: 8px; border: 1px solid #444; background: #222; color: #ccc; font-size: 12px; cursor: pointer; transition: all .2s; }
+  .ctrl-btn:hover { border-color: #d4af37; color: #d4af37; }
+  .ctrl-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+  .ctrl-btn.primary { background: #d4af37; color: #1a1a1a; border-color: #d4af37; font-weight: 600; }
+
+  .log-area { margin-top: 12px; padding: 10px; background: #0d0d0d; border-radius: 8px; max-height: 120px; overflow-y: auto; }
+  .log-item { font-size: 11px; color: #666; padding: 2px 0; border-bottom: 1px solid #1a1a1a; }
+  .log-item:last-child { border-bottom: none; }
+  .log-item .time { color: #444; margin-right: 6px; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h2>UX-18 — Flip 3! 自动抽牌</h2>
+  <p class="subtitle">被 F3 指定后系统自动抽三张，无需手动操作</p>
+
+  <!-- 视角切换 -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchView('target')">被 F3 的玩家</button>
+    <button class="tab" onclick="switchView('other')">其他玩家</button>
+  </div>
+
+  <!-- 操作提醒浮窗 -->
+  <div class="action-alert hide" id="actionAlert">玩家 A 对你使用了 Flip 3!<br>你将强制抽 3 张牌</div>
+
+  <!-- 游戏模拟区 -->
+  <div class="game-area">
+    <div class="status-bar">
+      <span class="turn-hint" id="turnHint">等待中...</span>
+      <span class="f3-badge" id="f3Badge" style="display:none">F3 ×3</span>
+    </div>
+
+    <!-- 玩家 A -->
+    <div class="player-card" id="playerA">
+      <div class="player-header">
+        <span class="player-name">玩家 A</span>
+        <span class="player-score">本轮: 15 | 总分: 48</span>
+      </div>
+      <div class="card-area">
+        <span class="card card-number">3</span>
+        <span class="card card-number">7</span>
+        <span class="card card-modifier">+6</span>
+      </div>
+    </div>
+
+    <!-- 玩家 B (F3 目标) -->
+    <div class="player-card" id="playerB">
+      <div class="player-header">
+        <span class="player-name">玩家 B <span class="you-tag" id="youTag">(你)</span></span>
+        <span class="player-score" id="playerBScore">本轮: 8 | 总分: 35</span>
+      </div>
+      <div class="card-area" id="playerBCards">
+        <span class="card card-number">2</span>
+        <span class="card card-number">6</span>
+      </div>
+      <div id="scAlert"></div>
+      <div id="bustAlert"></div>
+    </div>
+
+    <!-- 玩家 C -->
+    <div class="player-card" id="playerC">
+      <div class="player-header">
+        <span class="player-name">玩家 C</span>
+        <span class="player-score">本轮: 0 | 总分: 62</span>
+      </div>
+      <div class="card-area">
+        <span class="card card-number">5</span>
+        <span class="card card-sc">SC</span>
+      </div>
+    </div>
+
+    <!-- 操作栏 -->
+    <div class="action-bar" id="actionBar">
+      <!-- 始终显示的 Hit/Stay 按钮 -->
+      <div class="btn-row" id="normalBtns">
+        <button class="btn btn-stay">STAY</button>
+        <button class="btn btn-hit">HIT</button>
+      </div>
+      <!-- F3 蒙层：覆盖在按钮上方（目标玩家视角） -->
+      <div class="f3-overlay" id="f3Overlay">
+        <div class="f3-overlay-label" id="f3OverlayLabel">自动抽牌中...</div>
+        <div class="f3-dots">
+          <div class="f3-dot" id="dot1"></div>
+          <div class="f3-dot" id="dot2"></div>
+          <div class="f3-dot" id="dot3"></div>
+        </div>
+      </div>
+      <!-- F3 蒙层：覆盖在按钮上方（其他玩家视角） -->
+      <div class="f3-progress-hint" id="f3ProgressHint">
+        玩家 B 正在被强制抽牌 (0/3)
+      </div>
+    </div>
+  </div>
+
+  <!-- 控制面板 -->
+  <div class="controls">
+    <h3>Demo 控制</h3>
+    <div class="control-row">
+      <button class="ctrl-btn primary" id="btnStart" onclick="startDemo()">开始演示</button>
+      <button class="ctrl-btn" id="btnSC" onclick="startDemoSC()">演示 SC 消耗</button>
+      <button class="ctrl-btn" id="btnBust" onclick="startDemoBust()">演示爆牌</button>
+      <button class="ctrl-btn" onclick="resetDemo()">重置</button>
+    </div>
+    <div class="log-area" id="logArea">
+      <div class="log-item" style="color:#666">点击"开始演示"查看自动抽牌流程</div>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentView = 'target';
+let running = false;
+
+function switchView(view) {
+  currentView = view;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('youTag').style.display = view === 'target' ? '' : 'none';
+  resetDemo();
+}
+
+function log(msg) {
+  const area = document.getElementById('logArea');
+  const now = new Date();
+  const ts = `${now.getMinutes().toString().padStart(2,'0')}:${now.getSeconds().toString().padStart(2,'0')}.${now.getMilliseconds().toString().padStart(3,'0')}`;
+  area.innerHTML = `<div class="log-item"><span class="time">${ts}</span>${msg}</div>` + area.innerHTML;
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function updateF3Badge(remaining) {
+  const badge = document.getElementById('f3Badge');
+  if (remaining > 0) { badge.style.display = ''; badge.textContent = `F3 ×${remaining}`; }
+  else { badge.style.display = 'none'; }
+}
+
+function setDot(index, state) {
+  const dot = document.getElementById(`dot${index}`);
+  dot.className = 'f3-dot';
+  if (state === 'filled') dot.classList.add('filled');
+  if (state === 'current') dot.classList.add('current');
+}
+
+function showOverlay(show) {
+  if (currentView === 'target') {
+    document.getElementById('f3Overlay').classList.toggle('visible', show);
+    document.getElementById('f3ProgressHint').classList.remove('visible');
+  } else {
+    document.getElementById('f3ProgressHint').classList.toggle('visible', show);
+    document.getElementById('f3Overlay').classList.remove('visible');
+  }
+}
+
+function addCard(value, cls = 'card-number') {
+  const area = document.getElementById('playerBCards');
+  const card = document.createElement('span');
+  card.className = `card ${cls} new`;
+  card.textContent = typeof value === 'number' ? value : value;
+  area.appendChild(card);
+}
+
+function resetCards() {
+  document.getElementById('playerBCards').innerHTML =
+    '<span class="card card-number">2</span><span class="card card-number">6</span>';
+}
+
+function resetDemo() {
+  running = false;
+  document.getElementById('turnHint').textContent = '等待中...';
+  updateF3Badge(0);
+  document.getElementById('playerB').className = 'player-card';
+  document.getElementById('playerBScore').textContent = '本轮: 8 | 总分: 35';
+  showOverlay(false);
+  document.getElementById('actionAlert').classList.add('hide');
+  document.getElementById('scAlert').innerHTML = '';
+  document.getElementById('bustAlert').innerHTML = '';
+  setDot(1, ''); setDot(2, ''); setDot(3, '');
+  resetCards();
+  document.getElementById('logArea').innerHTML =
+    '<div class="log-item" style="color:#666">点击"开始演示"查看自动抽牌流程</div>';
+  document.querySelectorAll('.ctrl-btn').forEach(b => b.disabled = false);
+}
+
+async function startDemo() {
+  if (running) return;
+  running = true;
+  document.querySelectorAll('.ctrl-btn').forEach(b => b.disabled = true);
+  await runF3Sequence([9, 11, 4]);
+}
+
+async function startDemoSC() {
+  if (running) return;
+  running = true;
+  document.querySelectorAll('.ctrl-btn').forEach(b => b.disabled = true);
+  document.getElementById('playerBCards').innerHTML =
+    '<span class="card card-number">2</span><span class="card card-number">6</span><span class="card card-sc">SC</span>';
+  await runF3Sequence([9, { value: 2, type: 'sc_save' }, 11]);
+}
+
+async function startDemoBust() {
+  if (running) return;
+  running = true;
+  document.querySelectorAll('.ctrl-btn').forEach(b => b.disabled = true);
+  await runF3Sequence([9, 6], true);
+}
+
+async function runF3Sequence(cards, willBust = false) {
+  // === 阶段 1: F3 发起提醒 ===
+  log('玩家 A 对 玩家 B 使用了 Flip 3!');
+
+  if (currentView === 'target') {
+    document.getElementById('actionAlert').classList.remove('hide');
+    document.getElementById('turnHint').textContent = '你被 Flip 3! 指定';
+  } else {
+    document.getElementById('turnHint').textContent = '玩家 A 对 玩家 B 使用了 Flip 3!';
+  }
+
+  updateF3Badge(3);
+  document.getElementById('playerB').classList.add('active-turn');
+
+  await sleep(1500);
+  document.getElementById('actionAlert').classList.add('hide');
+
+  // === 阶段 2: 显示蒙层，开始自动抽牌 ===
+  if (currentView === 'target') {
+    document.getElementById('f3OverlayLabel').textContent = '自动抽牌中...';
+    document.getElementById('turnHint').textContent = '强制抽牌中';
+  } else {
+    document.getElementById('f3ProgressHint').textContent = '玩家 B 正在被强制抽牌...';
+  }
+  showOverlay(true);
+
+  for (let i = 0; i < cards.length; i++) {
+    if (!running) return;
+
+    const card = cards[i];
+    const cardNum = i + 1;
+    const isSCSave = typeof card === 'object' && card.type === 'sc_save';
+    const value = isSCSave ? card.value : card;
+
+    setDot(cardNum, 'current');
+    if (currentView === 'target') {
+      document.getElementById('f3OverlayLabel').textContent = `自动抽牌中 (${cardNum}/3)`;
+    } else {
+      document.getElementById('f3ProgressHint').textContent = `玩家 B 正在被强制抽牌 (${cardNum}/3)`;
+    }
+
+    await sleep(i === 0 ? 300 : 1200);
+
+    if (isSCSave) {
+      addCard(value);
+      log(`玩家 B 抽到数字 ${value}（重复！消耗 SC 保全）`);
+
+      const allCards = document.getElementById('playerBCards').querySelectorAll('.card-number');
+      allCards.forEach(c => { if (c.textContent == value) c.classList.add('bust-highlight'); });
+
+      document.getElementById('scAlert').innerHTML =
+        '<div class="sc-alert">消耗 Second Chance，抵消爆牌！</div>';
+
+      const scCard = document.getElementById('playerBCards').querySelector('.card-sc');
+      if (scCard) scCard.remove();
+
+      setDot(cardNum, 'filled');
+      updateF3Badge(3 - cardNum);
+
+      await sleep(2500);
+
+      allCards.forEach(c => c.classList.remove('bust-highlight'));
+      document.getElementById('scAlert').innerHTML = '';
+
+      const lastCard = document.getElementById('playerBCards').querySelector('.card-number.new');
+      if (lastCard) lastCard.remove();
+
+    } else if (willBust && i === cards.length - 1) {
+      addCard(value);
+      log(`玩家 B 抽到数字 ${value}（重复！爆牌！）`);
+
+      const allCards = document.getElementById('playerBCards').querySelectorAll('.card-number');
+      allCards.forEach(c => { if (c.textContent == value) c.classList.add('bust-highlight'); });
+
+      setDot(cardNum, 'filled');
+      updateF3Badge(0);
+
+      await sleep(800);
+
+      document.getElementById('bustAlert').innerHTML =
+        '<div class="bust-alert"><span class="bust-badge">! BUST !</span></div>';
+      document.getElementById('playerB').classList.add('busted');
+      document.getElementById('playerB').classList.remove('active-turn');
+      document.getElementById('playerBScore').textContent = '本轮: 0 | 总分: 35';
+
+      if (currentView === 'target') {
+        document.getElementById('f3OverlayLabel').textContent = '爆牌！强制抽牌结束';
+      } else {
+        document.getElementById('f3ProgressHint').textContent = `玩家 B 爆牌！F3 提前结束 (${cardNum}/3)`;
+      }
+
+      log('玩家 B 爆牌！F3 强制抽牌提前结束');
+      await sleep(2000);
+      endF3();
+      return;
+
+    } else {
+      addCard(value);
+      log(`玩家 B 抽到数字 ${value}`);
+      setDot(cardNum, 'filled');
+      updateF3Badge(3 - cardNum);
+
+      const nums = [];
+      document.getElementById('playerBCards').querySelectorAll('.card-number').forEach(c => {
+        nums.push(parseInt(c.textContent));
+      });
+      const sum = nums.reduce((a, b) => a + b, 0);
+      document.getElementById('playerBScore').textContent = `本轮: ${sum} | 总分: ${35 + sum}`;
+    }
+  }
+
+  // === 阶段 3: F3 完成 ===
+  await sleep(800);
+  log('F3 强制抽牌完成，轮到下一位玩家');
+
+  if (currentView === 'target') {
+    document.getElementById('f3OverlayLabel').textContent = '强制抽牌完成';
+  } else {
+    document.getElementById('f3ProgressHint').textContent = '玩家 B 强制抽牌完成';
+  }
+
+  await sleep(1000);
+  endF3();
+}
+
+function endF3() {
+  showOverlay(false);
+  document.getElementById('playerB').classList.remove('active-turn');
+  updateF3Badge(0);
+
+  if (currentView === 'target' && !document.getElementById('playerB').classList.contains('busted')) {
+    document.getElementById('turnHint').textContent = '轮到你了！';
+    document.getElementById('playerB').classList.add('active-turn');
+  } else {
+    document.getElementById('turnHint').textContent = '轮到 玩家 B';
+  }
+
+  running = false;
+  document.querySelectorAll('.ctrl-btn').forEach(b => b.disabled = false);
+}
+</script>
+</body>
+</html>

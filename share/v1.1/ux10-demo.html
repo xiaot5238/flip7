@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UX-10 布局方案对比</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: #111; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #ccc; }
+
+.page-title {
+  text-align: center;
+  padding: 20px;
+  font-size: 18px;
+  color: #aaa;
+}
+
+.controls {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  padding: 0 20px 20px;
+  flex-wrap: wrap;
+}
+
+.controls button {
+  padding: 10px 20px;
+  border-radius: 8px;
+  border: 1px solid #444;
+  background: #222;
+  color: #ccc;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.controls button:hover { background: #333; }
+.controls button.active { background: #e94560; color: #fff; border-color: #e94560; }
+
+.demo-container {
+  display: flex;
+  justify-content: center;
+  gap: 40px;
+  padding: 0 20px 40px;
+  flex-wrap: wrap;
+}
+
+.demo-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.demo-label {
+  font-size: 14px;
+  color: #888;
+  margin-bottom: 12px;
+  text-align: center;
+}
+.demo-label strong { color: #e94560; }
+
+/* ============ 手机模拟框 ============ */
+.phone-frame {
+  width: 375px;
+  height: 750px;
+  background: #1a1a2e;
+  border-radius: 24px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  border: 2px solid #333;
+  position: relative;
+}
+
+/* ---- 顶部栏 ---- */
+.game-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  background: #0f1a2e;
+  flex-shrink: 0;
+  border-bottom: 1px solid #223;
+}
+.header-left { display: flex; flex-direction: column; gap: 2px; }
+.round-label { font-size: 13px; color: #8899aa; font-weight: 600; }
+.pile-label { font-size: 10px; color: #556677; }
+.turn-hint { font-size: 14px; font-weight: 700; }
+.turn-hint.my-turn { color: #e94560; }
+.turn-hint.other-turn { color: #8899aa; }
+.room-code { font-size: 11px; color: #556677; }
+
+/* ---- 玩家列表 ---- */
+.players-scroll {
+  flex: 1;
+  overflow-y: auto;
+  scroll-behavior: smooth;
+}
+.players-list {
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ---- 玩家卡片 ---- */
+.player-card {
+  background: #16213e;
+  border-radius: 12px;
+  padding: 10px 12px;
+  border: 2px solid #223344;
+  transition: all 0.3s;
+}
+.player-card.current-turn {
+  border-color: #e94560;
+  box-shadow: 0 0 8px rgba(233,69,96,0.3);
+}
+.player-card.my-card { background: #1a2a3e; }
+.player-card.stayed { border-color: #64b5f6; opacity: 0.5; }
+.player-card.busted { opacity: 0.5; }
+
+.pc-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.pc-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #334466;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+}
+.pc-info { flex: 1; }
+.pc-name-row { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.pc-name { font-size: 13px; font-weight: 600; color: #ddd; }
+.pc-you { font-size: 11px; color: #e94560; }
+.pc-host { font-size: 10px; color: #fff; background: #e94560; padding: 1px 6px; border-radius: 4px; }
+
+.status-badge {
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-weight: 600;
+}
+.status-active { background: rgba(76,175,80,0.2); color: #4caf50; }
+.status-stayed { background: rgba(100,181,246,0.2); color: #64b5f6; }
+.status-busted { background: rgba(233,69,96,0.2); color: #e94560; }
+
+.pc-total {
+  text-align: right;
+  flex-shrink: 0;
+}
+.total-score { font-size: 22px; font-weight: 900; color: #f5c518; display: block; }
+.total-label { font-size: 10px; color: #556677; }
+
+.pc-area { display: flex; flex-direction: column; gap: 4px; }
+.area-numbers { display: flex; gap: 4px; flex-wrap: wrap; }
+.num-card {
+  width: 32px; height: 36px;
+  background: #fff;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: #1a1a2e;
+}
+.area-modifiers { display: flex; gap: 4px; flex-wrap: wrap; }
+.mod-card {
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 700;
+}
+.mod-plus { background: rgba(76,175,80,0.25); color: #4caf50; }
+.mod-x2 { background: rgba(255,193,7,0.25); color: #ffc107; }
+.mod-sc { background: rgba(245,197,24,0.25); color: #f5c518; }
+
+.pc-preview {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+}
+.preview-label { font-size: 11px; color: #556677; }
+.preview-score { font-size: 13px; color: #64b5f6; font-weight: 600; }
+
+/* ---- 操作区 ---- */
+.action-bar {
+  flex-shrink: 0;
+  background: #0f1a2e;
+  border-top: 1px solid #223;
+  padding: 8px 16px 16px;
+  transition: all 0.3s ease;
+}
+
+.action-timer { margin-bottom: 8px; }
+.timer-text { font-size: 12px; color: #8899aa; }
+.timer-bar {
+  height: 4px;
+  background: #223;
+  border-radius: 2px;
+  margin-top: 4px;
+  overflow: hidden;
+}
+.timer-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #4caf50, #8bc34a);
+  border-radius: 2px;
+  transition: width 1s linear;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 12px;
+}
+.btn-stay, .btn-hit {
+  flex: 1;
+  height: 48px;
+  border-radius: 12px;
+  border: none;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s;
+}
+.btn-stay {
+  background: linear-gradient(135deg, #2196f3, #1565c0);
+  color: white;
+  box-shadow: 0 2px 8px rgba(33,150,243,0.4);
+}
+.btn-hit {
+  background: linear-gradient(135deg, #e94560, #c0392b);
+  color: white;
+  box-shadow: 0 2px 8px rgba(233,69,96,0.4);
+}
+
+/* 方案B：弱化状态 */
+.action-bar.dimmed {
+  opacity: 1;
+}
+.action-bar.dimmed .btn-stay,
+.action-bar.dimmed .btn-hit {
+  background: #1a2235;
+  color: #334455;
+  box-shadow: none;
+  cursor: default;
+}
+.action-bar.dimmed .timer-fill {
+  background: #334;
+}
+.action-bar.dimmed .timer-text {
+  color: #334455;
+}
+.action-bar .waiting-text {
+  text-align: center;
+  font-size: 13px;
+  color: #445566;
+  padding: 4px 0;
+}
+
+/* ---- 日志区 ---- */
+.log-section {
+  flex-shrink: 0;
+  height: 70px;
+  background: #0d1525;
+  border-top: 1px solid #1a2540;
+  overflow-y: auto;
+  padding: 8px 12px;
+}
+.log-item {
+  font-size: 11px;
+  color: #556677;
+  padding: 2px 0;
+  border-bottom: 1px solid #1a2030;
+}
+
+/* ---- 滚动指示 ---- */
+.scroll-indicator {
+  position: absolute;
+  top: 50px;
+  right: 8px;
+  background: rgba(233,69,96,0.8);
+  color: #fff;
+  font-size: 10px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  animation: fadeInOut 2s ease-in-out;
+  pointer-events: none;
+  z-index: 10;
+  display: none;
+}
+@keyframes fadeInOut {
+  0% { opacity: 0; transform: translateY(-10px); }
+  20% { opacity: 1; transform: translateY(0); }
+  80% { opacity: 1; }
+  100% { opacity: 0; }
+}
+</style>
+</head>
+<body>
+
+<div class="page-title">UX-10 布局方案对比 — 6人游戏，我是座位6</div>
+
+<div class="controls">
+  <button class="active" onclick="setState('other')">别人的回合</button>
+  <button onclick="setState('mine')">轮到我</button>
+  <button onclick="setState('afterMine')">我操作完</button>
+</div>
+
+<div class="demo-container">
+
+  <!-- ========== 方案 A ========== -->
+  <div class="demo-wrapper">
+    <div class="demo-label"><strong>方案 A</strong>：自动滚动 + 操作区仅轮到我时出现</div>
+    <div class="phone-frame" id="phoneA">
+      <div class="game-header">
+        <div class="header-left">
+          <span class="round-label">第 3 轮</span>
+          <span class="pile-label">牌堆 52 张</span>
+        </div>
+        <span class="turn-hint other-turn" id="turnHintA">玩家A 正在操作</span>
+        <span class="room-code">房间 544975</span>
+      </div>
+
+      <div class="players-scroll" id="scrollA">
+        <div class="players-list" id="playersA"></div>
+      </div>
+
+      <!-- 操作区：方案A只在轮到我时显示 -->
+      <div class="action-bar" id="actionBarA" style="display: none;">
+        <div class="action-timer">
+          <span class="timer-text">28s</span>
+          <div class="timer-bar"><div class="timer-fill" style="width: 93%"></div></div>
+        </div>
+        <div class="action-buttons">
+          <button class="btn-stay">STAY</button>
+          <button class="btn-hit">HIT</button>
+        </div>
+      </div>
+
+      <div class="log-section">
+        <div class="log-item">玩家E 抽到了 数字 6</div>
+        <div class="log-item">玩家D 抽到了 数字 8（重复！爆牌）</div>
+        <div class="log-item">玩家C 选择 Stay，本轮得 13 分</div>
+      </div>
+
+      <div class="scroll-indicator" id="scrollIndicatorA">↓ 自动滚动到我的位置</div>
+    </div>
+  </div>
+
+  <!-- ========== 方案 B ========== -->
+  <div class="demo-wrapper">
+    <div class="demo-label"><strong>方案 B</strong>：操作区始终存在，非我回合视觉弱化</div>
+    <div class="phone-frame" id="phoneB">
+      <div class="game-header">
+        <div class="header-left">
+          <span class="round-label">第 3 轮</span>
+          <span class="pile-label">牌堆 52 张</span>
+        </div>
+        <span class="turn-hint other-turn" id="turnHintB">玩家A 正在操作</span>
+        <span class="room-code">房间 544975</span>
+      </div>
+
+      <div class="players-scroll" id="scrollB">
+        <div class="players-list" id="playersB"></div>
+      </div>
+
+      <!-- 操作区：方案B始终存在 -->
+      <div class="action-bar dimmed" id="actionBarB">
+        <div class="action-timer">
+          <span class="timer-text" id="timerTextB">&nbsp;</span>
+          <div class="timer-bar"><div class="timer-fill" id="timerFillB" style="width: 0%"></div></div>
+        </div>
+        <div class="waiting-text" id="waitingTextB">玩家A 正在操作...</div>
+        <div class="action-buttons">
+          <button class="btn-stay">STAY</button>
+          <button class="btn-hit">HIT</button>
+        </div>
+      </div>
+
+      <div class="log-section">
+        <div class="log-item">玩家E 抽到了 数字 6</div>
+        <div class="log-item">玩家D 抽到了 数字 8（重复！爆牌）</div>
+        <div class="log-item">玩家C 选择 Stay，本轮得 13 分</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const players = [
+  { name: '玩家A', host: true, status: 'active', numbers: [3, 7], modifiers: [6], hasX2: true, scCount: 0, totalScore: 42, seat: 1 },
+  { name: '玩家B', host: false, status: 'stayed', numbers: [5, 2], modifiers: [], hasX2: false, scCount: 0, totalScore: 38, seat: 2 },
+  { name: '玩家C', host: false, status: 'stayed', numbers: [8, 1, 4], modifiers: [], hasX2: false, scCount: 0, totalScore: 55, seat: 3 },
+  { name: '玩家D', host: false, status: 'busted', numbers: [], modifiers: [], hasX2: false, scCount: 0, totalScore: 31, seat: 4 },
+  { name: '玩家E', host: false, status: 'active', numbers: [6, 11], modifiers: [], hasX2: false, scCount: 1, totalScore: 27, seat: 5 },
+  { name: '我', host: false, status: 'active', numbers: [9, 11, 3], modifiers: [4], hasX2: false, scCount: 1, totalScore: 45, seat: 6, isMe: true },
+];
+
+function calcScore(p) {
+  const numSum = p.numbers.reduce((s, v) => s + v, 0);
+  const modSum = p.modifiers.reduce((s, v) => s + v, 0);
+  return numSum * (p.hasX2 ? 2 : 1) + modSum;
+}
+
+function renderCard(p, currentSeat) {
+  const isCurrent = p.seat === currentSeat;
+  const classes = ['player-card'];
+  if (isCurrent) classes.push('current-turn');
+  if (p.isMe) classes.push('my-card');
+  if (p.status === 'stayed') classes.push('stayed');
+  if (p.status === 'busted') classes.push('busted');
+
+  let numbersHtml = '';
+  if (p.numbers.length > 0) {
+    numbersHtml = `<div class="area-numbers">${p.numbers.map(n => `<div class="num-card">${n}</div>`).join('')}</div>`;
+  }
+
+  let modsHtml = '';
+  const modParts = [];
+  p.modifiers.forEach(m => modParts.push(`<div class="mod-card mod-plus">+${m}</div>`));
+  if (p.hasX2) modParts.push('<div class="mod-card mod-x2">×2</div>');
+  if (p.scCount > 0) modParts.push('<div class="mod-card mod-sc">SC</div>');
+  if (modParts.length > 0) modsHtml = `<div class="area-modifiers">${modParts.join('')}</div>`;
+
+  const previewScore = calcScore(p);
+  const previewHtml = p.status === 'active' && p.numbers.length > 0
+    ? `<div class="pc-preview"><span class="preview-label">预估</span><span class="preview-score">${previewScore}</span></div>`
+    : '';
+
+  const statusMap = { active: '在场', stayed: '停留', busted: '爆牌' };
+  const statusClass = `status-${p.status}`;
+
+  return `
+    <div class="${classes.join(' ')}" id="card-${p.seat}">
+      <div class="pc-header">
+        <div class="pc-avatar">${p.isMe ? '😎' : '👤'}</div>
+        <div class="pc-info">
+          <div class="pc-name-row">
+            <span class="pc-name">${p.name}</span>
+            ${p.isMe ? '<span class="pc-you">(我)</span>' : ''}
+            ${p.host ? '<span class="pc-host">房主</span>' : ''}
+            <span class="status-badge ${statusClass}">${statusMap[p.status]}</span>
+          </div>
+        </div>
+        <div class="pc-total">
+          <span class="total-score">${p.totalScore}</span>
+          <span class="total-label">总分</span>
+        </div>
+      </div>
+      <div class="pc-area">
+        ${numbersHtml}
+        ${modsHtml}
+      </div>
+      ${previewHtml}
+    </div>
+  `;
+}
+
+function renderPlayers(containerId, currentSeat) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = players.map(p => renderCard(p, currentSeat)).join('');
+}
+
+function setState(state) {
+  // 更新按钮
+  document.querySelectorAll('.controls button').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+
+  const isMyTurn = state === 'mine';
+  const currentSeat = state === 'mine' ? 6 : (state === 'afterMine' ? 1 : 1);
+  const currentName = state === 'mine' ? '我' : '玩家A';
+
+  // ---- 方案 A ----
+  renderPlayers('playersA', currentSeat);
+  const actionBarA = document.getElementById('actionBarA');
+  const turnHintA = document.getElementById('turnHintA');
+  const scrollA = document.getElementById('scrollA');
+  const indicatorA = document.getElementById('scrollIndicatorA');
+
+  if (isMyTurn) {
+    actionBarA.style.display = 'block';
+    turnHintA.textContent = '轮到你了！';
+    turnHintA.className = 'turn-hint my-turn';
+    // 自动滚动到我的卡片
+    setTimeout(() => {
+      const myCard = document.querySelector('#playersA #card-6');
+      if (myCard) {
+        myCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }, 100);
+    indicatorA.style.display = 'block';
+    setTimeout(() => { indicatorA.style.display = 'none'; }, 2000);
+  } else {
+    actionBarA.style.display = 'none';
+    turnHintA.textContent = `${currentName} 正在操作`;
+    turnHintA.className = 'turn-hint other-turn';
+    indicatorA.style.display = 'none';
+    // 不主动滚回顶部
+    if (state === 'other') {
+      scrollA.scrollTop = 0;
+    }
+  }
+
+  // ---- 方案 B ----
+  renderPlayers('playersB', currentSeat);
+  const actionBarB = document.getElementById('actionBarB');
+  const turnHintB = document.getElementById('turnHintB');
+  const timerTextB = document.getElementById('timerTextB');
+  const timerFillB = document.getElementById('timerFillB');
+  const waitingTextB = document.getElementById('waitingTextB');
+  const scrollB = document.getElementById('scrollB');
+
+  if (isMyTurn) {
+    actionBarB.classList.remove('dimmed');
+    turnHintB.textContent = '轮到你了！';
+    turnHintB.className = 'turn-hint my-turn';
+    timerTextB.textContent = '28s';
+    timerFillB.style.width = '93%';
+    waitingTextB.style.display = 'none';
+    // 方案B也自动滚动
+    setTimeout(() => {
+      const myCard = document.querySelector('#playersB #card-6');
+      if (myCard) {
+        myCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }, 100);
+  } else {
+    actionBarB.classList.add('dimmed');
+    turnHintB.textContent = `${currentName} 正在操作`;
+    turnHintB.className = 'turn-hint other-turn';
+    timerTextB.innerHTML = '&nbsp;';
+    timerFillB.style.width = '0%';
+    waitingTextB.textContent = `${currentName} 正在操作...`;
+    waitingTextB.style.display = 'block';
+    if (state === 'other') {
+      scrollB.scrollTop = 0;
+    }
+  }
+}
+
+// 初始渲染
+renderPlayers('playersA', 1);
+renderPlayers('playersB', 1);
+</script>
+
+</body>
+</html>

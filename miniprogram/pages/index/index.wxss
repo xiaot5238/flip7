@@ -1,0 +1,323 @@
+/* ============================================================
+   index.wxss — 首页样式
+   ============================================================ */
+
+.index-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 60rpx 48rpx calc(80rpx + env(safe-area-inset-bottom));
+  min-height: 100vh;
+  box-sizing: border-box;
+  background: linear-gradient(180deg, #1a1a2e 0%, #16213e 60%, #0f3460 100%);
+}
+
+/* -------- Logo -------- */
+.logo-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 40rpx;
+  margin-bottom: 48rpx;
+}
+
+.logo-badge {
+  width: 160rpx;
+  height: 160rpx;
+  background: linear-gradient(135deg, #e94560, #c0392b);
+  border-radius: 32rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8rpx 32rpx rgba(233, 69, 96, 0.5);
+  transform: rotate(-8deg);
+}
+
+.logo-num {
+  font-size: 96rpx;
+  font-weight: 900;
+  color: #ffffff;
+  text-shadow: 2rpx 4rpx 0 rgba(0,0,0,0.3);
+}
+
+.logo-title {
+  font-size: 72rpx;
+  font-weight: 900;
+  color: #ffffff;
+  letter-spacing: 12rpx;
+  margin-top: 24rpx;
+  text-shadow: 0 2rpx 12rpx rgba(233,69,96,0.4);
+}
+
+.logo-sub {
+  font-size: 26rpx;
+  color: #8899aa;
+  margin-top: 8rpx;
+  letter-spacing: 4rpx;
+}
+
+/* -------- 用户信息 -------- */
+.user-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 48rpx;
+  min-height: 120rpx;
+}
+
+.user-avatar {
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 50%;
+  border: 4rpx solid #e94560;
+}
+
+.user-name {
+  font-size: 28rpx;
+  color: #cdd;
+  margin-top: 12rpx;
+}
+
+.nickname-display {
+  font-size: 28rpx;
+  color: #cdd;
+  margin-top: 12rpx;
+  text-align: center;
+  background: transparent;
+  border: none;
+  width: 200rpx;
+}
+
+.user-login {
+  justify-content: center;
+}
+
+.btn-get-user {
+  background: #16213e;
+  color: #aabbcc;
+  border: 2rpx solid #334466;
+  border-radius: 12rpx;
+  font-size: 28rpx;
+  height: 72rpx;
+  line-height: 72rpx;
+  padding: 0 32rpx;
+}
+
+.btn-get-user::after { border: none; }
+
+/* 未设置资料时，头像按钮高亮醒目 */
+.btn-get-user-highlight {
+  background: linear-gradient(135deg, #e94560, #c0392b);
+  color: #ffffff;
+  border: none;
+  font-weight: 600;
+  box-shadow: 0 4rpx 20rpx rgba(233, 69, 96, 0.4);
+}
+
+/* 未设置资料时，操作按钮弱化 */
+.btn-disabled {
+  opacity: 0.35 !important;
+  box-shadow: none !important;
+}
+
+.avatar-wrap {
+  position: relative;
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 4rpx solid #e94560;
+  box-sizing: border-box;
+}
+
+.avatar-wrap .user-avatar {
+  width: 100%;
+  height: 100%;
+  border: none;
+  border-radius: 0;
+}
+
+.btn-avatar-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  border: none;
+}
+
+.btn-avatar-overlay::after { border: none; }
+
+.nickname-wrap {
+  margin-top: 20rpx;
+  width: 100%;
+}
+
+.nickname-input {
+  background: #0f3460;
+  border: 2rpx solid #334466;
+  border-radius: 12rpx;
+  height: 80rpx;
+  padding: 0 24rpx;
+  font-size: 28rpx;
+  color: #e0e0e0;
+  text-align: center;
+}
+
+/* -------- 操作区 -------- */
+.action-section {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 24rpx;
+  margin-bottom: 48rpx;
+}
+
+.btn-create {
+  width: 100%;
+  height: 96rpx;
+  line-height: 96rpx;
+  font-size: 36rpx;
+  border-radius: 20rpx;
+  box-shadow: 0 4rpx 20rpx rgba(233,69,96,0.4);
+}
+
+.join-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.join-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.join-input {
+  flex: 1;
+  background: #16213e;
+  border: 2rpx solid #334466;
+  border-radius: 16rpx;
+  height: 88rpx;
+  padding: 0 60rpx 0 24rpx;
+  font-size: 36rpx;
+  color: #e0e0e0;
+  letter-spacing: 12rpx;
+  text-align: center;
+}
+
+.join-input::placeholder {
+  font-size: 26rpx;
+  letter-spacing: 2rpx;
+  color: #556677;
+}
+
+.join-icon {
+  position: absolute;
+  right: 20rpx;
+  color: #4caf50;
+  font-size: 32rpx;
+}
+
+.btn-join {
+  width: 100%;
+  height: 88rpx;
+  line-height: 88rpx;
+  font-size: 32rpx;
+  border-radius: 16rpx;
+  background: #16213e;
+  color: #ccd;
+  border: 2rpx solid #334466;
+}
+
+/* -------- 规则 -------- */
+.rules-section {
+  width: 100%;
+  background: rgba(22,33,62,0.6);
+  border-radius: 20rpx;
+  padding: 32rpx;
+  border: 1rpx solid #223;
+}
+
+.rules-title {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #8899aa;
+  letter-spacing: 2rpx;
+  display: block;
+  margin-bottom: 20rpx;
+}
+
+.rules-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+}
+
+.rule-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12rpx;
+}
+
+.rule-dot {
+  color: #e94560;
+  font-size: 20rpx;
+  line-height: 40rpx;
+  flex-shrink: 0;
+}
+
+.rule-text {
+  font-size: 24rpx;
+  color: #8899aa;
+  line-height: 1.6;
+}
+
+/* -------- 详细规则 -------- */
+.detail-toggle {
+  margin-top: 24rpx;
+  text-align: center;
+  color: #e94560;
+  font-size: 24rpx;
+  letter-spacing: 1rpx;
+}
+
+.detail-rules {
+  margin-top: 24rpx;
+  padding-top: 24rpx;
+  border-top: 1rpx solid rgba(136, 153, 170, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 28rpx;
+}
+
+.detail-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.detail-heading {
+  font-size: 24rpx;
+  font-weight: 600;
+  color: #aabbcc;
+  margin-bottom: 4rpx;
+}
+
+.detail-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+  padding-left: 16rpx;
+}
+
+.detail-text {
+  font-size: 22rpx;
+  color: #778899;
+  line-height: 1.7;
+}

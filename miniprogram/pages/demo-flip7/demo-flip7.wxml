@@ -1,0 +1,49 @@
+<view class="demo-page">
+  <button class="trigger-btn" bindtap="onTrigger">触发 Flip 7 特效</button>
+
+  <!-- Flip 7 特效浮层 -->
+  <view class="flip7-mask" wx:if="{{showEffect}}" bindtap="onClose">
+    <view class="flip7-container" catchtap="noop">
+      <!-- 背景粒子 -->
+      <view class="particles">
+        <view class="particle p1"></view>
+        <view class="particle p2"></view>
+        <view class="particle p3"></view>
+        <view class="particle p4"></view>
+        <view class="particle p5"></view>
+        <view class="particle p6"></view>
+        <view class="particle p7"></view>
+        <view class="particle p8"></view>
+      </view>
+
+      <!-- 主标题 -->
+      <view class="flip7-title-wrap">
+        <text class="flip7-title">FLIP 7!</text>
+        <view class="title-glow"></view>
+      </view>
+
+      <!-- 玩家信息 -->
+      <view class="flip7-player">
+        <image class="flip7-avatar" src="/assets/default-avatar.png" mode="aspectFill"/>
+        <text class="flip7-name">wwbx</text>
+      </view>
+
+      <!-- 卡牌展示 -->
+      <view class="flip7-cards">
+        <view
+          wx:for="{{cards}}"
+          wx:key="index"
+          class="flip7-card card-anim-{{index}}"
+        >
+          <text class="flip7-card-val">{{item}}</text>
+        </view>
+      </view>
+
+      <!-- 得分 -->
+      <view class="flip7-score-wrap">
+        <text class="flip7-score">获得 72 分</text>
+        <text class="flip7-bonus">含 +15 奖励</text>
+      </view>
+    </view>
+  </view>
+</view>

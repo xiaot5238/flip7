@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FEAT-01 表情包交互 — 方案B 最终效果</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: #111; font-family: -apple-system, BlinkMacSystemFont, sans-serif; color: #ccc; display: flex; flex-direction: column; align-items: center; padding-bottom: 60px; }
+.page-title { text-align: center; padding: 20px 20px 4px; font-size: 18px; color: #aaa; }
+.page-subtitle { text-align: center; padding: 0 20px 16px; font-size: 12px; color: #666; }
+
+.phone-frame { width: 375px; background: #1a1a2e; border-radius: 20px; overflow: hidden; border: 2px solid #333; position: relative; }
+.game-header { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: #0f1a2e; border-bottom: 1px solid #223; }
+.round-label { font-size: 12px; color: #8899aa; }
+.turn-hint { font-size: 12px; color: #5dade2; }
+.room-code { font-size: 12px; color: #8899aa; }
+
+/* 玩家卡片 */
+.player-card { background: #16213e; border-radius: 14px; padding: 12px 14px; margin: 6px 8px; border: 2px solid #223344; position: relative; transition: border-color 0.2s; cursor: pointer; }
+.player-card.my-card { border-color: #2980b9; }
+.player-card:not(.my-card):hover { border-color: #445566; }
+.player-card.selected-target { border-color: #f39c12; box-shadow: 0 0 12px rgba(243,156,18,0.3); }
+
+.pc-header { display: flex; align-items: center; gap: 8px; }
+.pc-avatar { width: 36px; height: 36px; border-radius: 50%; background: #334466; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+.pc-info { flex: 1; }
+.pc-name { font-size: 14px; font-weight: 600; color: #ddd; }
+.pc-you { font-size: 10px; color: #5dade2; margin-left: 4px; }
+.status-badge { font-size: 9px; padding: 1px 6px; border-radius: 8px; margin-left: 6px; background: #1a3a1a; color: #6dce6d; }
+.pc-total { text-align: right; }
+.total-score { font-size: 20px; font-weight: 900; color: #f5c518; display: block; }
+.total-label { font-size: 9px; color: #556677; }
+
+.area-numbers { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
+.num-card { width: 32px; height: 40px; background: #fff; border-radius: 5px; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 900; color: #1a1a2e; }
+
+/* 弹出表情面板 */
+.popup-emoji-panel { display: none; position: absolute; left: 50%; transform: translateX(-50%); bottom: -52px; background: #1e2a4a; border: 1px solid #445; border-radius: 12px; padding: 6px 8px; z-index: 100; box-shadow: 0 4px 20px rgba(0,0,0,0.5); white-space: nowrap; }
+.popup-emoji-panel.show { display: flex; gap: 2px; align-items: center; flex-wrap: wrap; justify-content: center; width: 180px; white-space: normal; }
+.popup-emoji-panel::before { content: ''; position: absolute; top: -6px; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-bottom: 6px solid #445; }
+.popup-emoji-item { width: 36px; height: 36px; background: #16213e; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; border: 2px solid transparent; transition: all 0.15s; position: relative; }
+.popup-emoji-item:hover { background: #1e3050; border-color: #f39c12; }
+.popup-emoji-item .emoji-icon { font-size: 18px; }
+.popup-emoji-item .emoji-name { font-size: 7px; color: #667; position: absolute; bottom: -12px; white-space: nowrap; display: none; }
+.popup-emoji-item:hover .emoji-name { display: block; }
+
+/* 底部操作区 */
+.emoji-hint { text-align: center; padding: 6px 14px 0; font-size: 11px; color: #556677; }
+.action-bar { padding: 10px 14px; background: #0f1a2e; border-top: 1px solid #223; display: flex; align-items: center; gap: 8px; }
+.btn-hit, .btn-stay { flex: 1; padding: 10px; border: none; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; }
+.btn-hit { background: linear-gradient(135deg, #27ae60, #2ecc71); color: #fff; }
+.btn-stay { background: linear-gradient(135deg, #2980b9, #3498db); color: #fff; }
+
+/* 飘过动画 */
+.flying-emoji { position: absolute; font-size: 36px; z-index: 200; pointer-events: none; filter: drop-shadow(0 2px 8px rgba(0,0,0,0.5)); }
+
+/* 冷却提示 */
+.cooldown-toast { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.8); color: #e74c3c; padding: 8px 16px; border-radius: 8px; font-size: 12px; z-index: 300; display: none; }
+.cooldown-toast.show { display: block; animation: fadeInOut 1.5s ease forwards; }
+@keyframes fadeInOut { 0% { opacity: 0; } 20% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
+
+.info-box { width: 375px; background: #16213e; border-radius: 10px; padding: 10px 14px; margin: 12px 0; color: #8899aa; font-size: 11px; line-height: 1.6; }
+.info-box strong { color: #ccc; }
+.info-box .step { color: #f39c12; font-weight: 600; }
+
+.emoji-list-table { width: 375px; margin-top: 8px; }
+.emoji-list-table table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.emoji-list-table th { background: #1a1a2e; color: #889; padding: 6px 10px; text-align: left; border-bottom: 1px solid #333; }
+.emoji-list-table td { background: #16213e; padding: 6px 10px; border-bottom: 1px solid #222; color: #ccc; }
+.emoji-list-table td:first-child { font-size: 20px; text-align: center; width: 50px; }
+</style>
+</head>
+<body>
+
+<div class="page-title">FEAT-01 表情包交互 — 方案B</div>
+<div class="page-subtitle">点击其他玩家卡片 → 选表情 → 飘过去</div>
+
+<div class="phone-frame" id="phone">
+  <div class="game-header">
+    <span class="round-label">第 3 轮</span>
+    <span class="turn-hint">轮到你了！</span>
+    <span class="room-code">房间 A1B2C3</span>
+  </div>
+
+  <!-- 我 -->
+  <div class="player-card my-card" id="player-me" data-seat="1" onclick="selectTarget(this)">
+    <div class="pc-header">
+      <div class="pc-avatar">🐱</div>
+      <div class="pc-info">
+        <span class="pc-name">我<span class="pc-you">(我)</span></span>
+        <span class="status-badge">在场</span>
+      </div>
+      <div class="pc-total"><span class="total-score">42</span><span class="total-label">总分</span></div>
+    </div>
+    <div class="area-numbers">
+      <div class="num-card">3</div><div class="num-card">7</div><div class="num-card">11</div>
+    </div>
+    <div class="popup-emoji-panel" id="popup-me"></div>
+  </div>
+
+  <!-- 小明 -->
+  <div class="player-card" id="player-2" data-seat="2" onclick="selectTarget(this)">
+    <div class="pc-header">
+      <div class="pc-avatar">🐶</div>
+      <div class="pc-info"><span class="pc-name">小明</span><span class="status-badge">在场</span></div>
+      <div class="pc-total"><span class="total-score">58</span><span class="total-label">总分</span></div>
+    </div>
+    <div class="area-numbers">
+      <div class="num-card">2</div><div class="num-card">5</div><div class="num-card">9</div><div class="num-card">12</div>
+    </div>
+    <div class="popup-emoji-panel" id="popup-2"></div>
+  </div>
+
+  <!-- 小红 -->
+  <div class="player-card" id="player-3" data-seat="3" onclick="selectTarget(this)">
+    <div class="pc-header">
+      <div class="pc-avatar">🐰</div>
+      <div class="pc-info"><span class="pc-name">小红</span><span class="status-badge">在场</span></div>
+      <div class="pc-total"><span class="total-score">35</span><span class="total-label">总分</span></div>
+    </div>
+    <div class="area-numbers">
+      <div class="num-card">1</div><div class="num-card">4</div>
+    </div>
+    <div class="popup-emoji-panel" id="popup-3"></div>
+  </div>
+
+  <!-- 小刚 -->
+  <div class="player-card" id="player-4" data-seat="4" onclick="selectTarget(this)">
+    <div class="pc-header">
+      <div class="pc-avatar">🦊</div>
+      <div class="pc-info"><span class="pc-name">小刚</span><span class="status-badge">在场</span></div>
+      <div class="pc-total"><span class="total-score">63</span><span class="total-label">总分</span></div>
+    </div>
+    <div class="area-numbers">
+      <div class="num-card">6</div><div class="num-card">8</div><div class="num-card">10</div>
+    </div>
+    <div class="popup-emoji-panel" id="popup-4"></div>
+  </div>
+
+  <div class="emoji-hint">点击玩家头像可发送表情</div>
+  <div class="action-bar">
+    <button class="btn-hit">抽牌</button>
+    <button class="btn-stay">停留</button>
+  </div>
+
+  <div class="cooldown-toast" id="cooldown">冷却中，3秒后再试</div>
+</div>
+
+<div class="info-box">
+  <strong>交互流程：</strong><br>
+  <span class="step">① 点击其他玩家卡片</span> → 弹出表情横栏<br>
+  <span class="step">② 选一个表情</span> → 从你的头像飘向目标！<br>
+  <span class="step">③ 5秒冷却</span> → 防刷屏
+</div>
+
+<div class="emoji-list-table">
+  <table>
+    <tr><th>表情</th><th>文字</th></tr>
+    <tr><td>👍</td><td>666</td></tr>
+    <tr><td>🧊</td><td>冻住你</td></tr>
+    <tr><td>💣</td><td>抽爆你</td></tr>
+    <tr><td>😭</td><td>惨了</td></tr>
+    <tr><td>🐷</td><td>猪头</td></tr>
+    <tr><td>🤦</td><td>挠头（临时）</td></tr>
+    <tr><td>🫵</td><td>就是你</td></tr>
+    <tr><td>🫡</td><td>敬礼</td></tr>
+  </table>
+</div>
+
+<script>
+// 表情列表
+const EMOJIS = [
+  { icon: '👍', name: '666' },
+  { icon: '🧊', name: '冻住你' },
+  { icon: '💣', name: '抽爆你' },
+  { icon: '😭', name: '惨了' },
+
+  { icon: '🐷', name: '猪头' },
+  { icon: '🤦', name: '挠头' },
+  { icon: '🫵', name: '就是你' },
+  { icon: '🫡', name: '敬礼' },
+];
+
+// 动态生成弹出面板内容
+document.querySelectorAll('.popup-emoji-panel').forEach(panel => {
+  const playerId = panel.parentElement.id;
+  panel.innerHTML = EMOJIS.map(e =>
+    `<div class="popup-emoji-item" onclick="sendEmoji(event, '${e.icon}', '${playerId}')">
+      <span class="emoji-icon">${e.icon}</span>
+      <span class="emoji-name">${e.name}</span>
+    </div>`
+  ).join('');
+});
+
+let activePopup = null;
+let cooldown = false;
+
+function selectTarget(card) {
+  if (cooldown) {
+    showCooldown();
+    return;
+  }
+
+  // 关闭其他弹窗
+  document.querySelectorAll('.popup-emoji-panel').forEach(p => p.classList.remove('show'));
+  document.querySelectorAll('.player-card').forEach(c => c.classList.remove('selected-target'));
+
+  const popup = card.querySelector('.popup-emoji-panel');
+  if (activePopup === popup) {
+    activePopup = null;
+    return;
+  }
+
+  card.classList.add('selected-target');
+  popup.classList.add('show');
+  activePopup = popup;
+}
+
+function sendEmoji(evt, emoji, targetId) {
+  evt.stopPropagation();
+  if (cooldown) {
+    showCooldown();
+    return;
+  }
+
+  const phone = document.getElementById('phone');
+  const fromAvatar = document.querySelector('#player-me .pc-avatar');
+  const targetCard = document.getElementById(targetId);
+  const toAvatar = targetCard.querySelector('.pc-avatar');
+
+  // 关闭弹窗
+  document.querySelectorAll('.popup-emoji-panel').forEach(p => p.classList.remove('show'));
+  document.querySelectorAll('.player-card').forEach(c => c.classList.remove('selected-target'));
+  activePopup = null;
+
+  flyEmoji(phone, fromAvatar, toAvatar, emoji);
+
+  // 冷却
+  cooldown = true;
+  setTimeout(() => { cooldown = false; }, 3000);
+}
+
+function flyEmoji(phoneFrame, fromEl, toEl, emoji) {
+  const phoneRect = phoneFrame.getBoundingClientRect();
+  const fromRect = fromEl.getBoundingClientRect();
+  const toRect = toEl.getBoundingClientRect();
+
+  const el = document.createElement('div');
+  el.className = 'flying-emoji';
+  el.textContent = emoji;
+  phoneFrame.appendChild(el);
+
+  const startX = fromRect.left - phoneRect.left + fromRect.width / 2 - 18;
+  const startY = fromRect.top - phoneRect.top + fromRect.height / 2 - 18;
+  const endX = toRect.left - phoneRect.left + toRect.width / 2 - 18;
+  const endY = toRect.top - phoneRect.top + toRect.height / 2 - 18;
+
+  // 计算抛物线控制点（往上抛）
+  const midX = (startX + endX) / 2;
+  const midY = Math.min(startY, endY) - 60;
+
+  el.style.left = startX + 'px';
+  el.style.top = startY + 'px';
+  el.style.opacity = '0';
+  el.style.transform = 'scale(0.3)';
+
+  // 起飞
+  requestAnimationFrame(() => {
+    el.style.transition = 'opacity 0.15s ease';
+    el.style.opacity = '1';
+    el.style.transform = 'scale(1)';
+
+    // 用 JS 做简易抛物线
+    const duration = 800;
+    const startTime = performance.now();
+
+    function animate(now) {
+      const t = Math.min((now - startTime) / duration, 1);
+      const ease = t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
+
+      // 二次贝塞尔曲线
+      const u = 1 - ease;
+      const x = u * u * startX + 2 * u * ease * midX + ease * ease * endX;
+      const y = u * u * startY + 2 * u * ease * midY + ease * ease * endY;
+
+      el.style.left = x + 'px';
+      el.style.top = y + 'px';
+
+      // 旋转效果
+      const rotate = ease * 360;
+      el.style.transform = `scale(${0.8 + ease * 0.4}) rotate(${rotate}deg)`;
+
+      if (t < 1) {
+        requestAnimationFrame(animate);
+      } else {
+        // 到达：放大闪烁消失
+        el.style.transition = 'all 0.4s ease-out';
+        el.style.transform = 'scale(2) rotate(360deg)';
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 450);
+      }
+    }
+    requestAnimationFrame(animate);
+  });
+}
+
+function showCooldown() {
+  const el = document.getElementById('cooldown');
+  el.classList.remove('show');
+  void el.offsetWidth;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 1500);
+}
+
+// 点击空白关闭弹窗
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.player-card')) {
+    document.querySelectorAll('.popup-emoji-panel').forEach(p => p.classList.remove('show'));
+    document.querySelectorAll('.player-card').forEach(c => c.classList.remove('selected-target'));
+    activePopup = null;
+  }
+});
+</script>
+
+</body>
+</html>

@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=375, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Flip 7 - 游戏界面</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, 'PingFang SC', 'Helvetica Neue', sans-serif;
+    background: #1a1a2e;
+    color: #e0e0e0;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+  }
+
+  .page {
+    width: 375px;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* Header */
+  .game-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 16px;
+    background: #16213e;
+    border-bottom: 1px solid #223;
+    flex-shrink: 0;
+  }
+  .header-left { display: flex; flex-direction: column; }
+  .round-label { font-size: 14px; font-weight: 700; color: #e0e0e0; }
+  .pile-label { font-size: 11px; color: #8899aa; }
+  .header-center { flex: 1; text-align: center; }
+  .turn-hint {
+    font-size: 14px;
+    font-weight: 700;
+    color: #e94560;
+    animation: pulse 1.5s infinite;
+  }
+  .turn-other { color: #8899aa; animation: none; }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+  }
+  .header-right { min-width: 40px; text-align: right; }
+  .f3-badge {
+    background: #e94560;
+    color: white;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 7px;
+    border-radius: 10px;
+  }
+
+  /* Players */
+  .players-scroll {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .players-list {
+    padding: 8px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .player-card {
+    background: #16213e;
+    border-radius: 10px;
+    padding: 10px 12px;
+    border: 1px solid #223344;
+    position: relative;
+    overflow: hidden;
+  }
+  .player-card.current-turn {
+    border-color: #e94560;
+    box-shadow: 0 0 8px rgba(233,69,96,0.3);
+  }
+  .player-card.my-card { background: #1a2a3e; }
+  .player-card.busted { opacity: 0.5; }
+  .player-card.stayed { border-color: #4caf50; }
+
+  .pc-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .pc-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 2px solid #334466;
+    flex-shrink: 0;
+    object-fit: cover;
+  }
+  .pc-info { flex: 1; }
+  .pc-name-row { display: flex; align-items: center; gap: 5px; }
+  .pc-name { font-size: 14px; font-weight: 600; color: #e0e0e0; }
+  .pc-you { font-size: 11px; color: #e94560; }
+  .pc-host {
+    background: #e94560;
+    color: white;
+    font-size: 9px;
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+  .pc-status-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 3px;
+  }
+  .status-badge {
+    font-size: 11px;
+    padding: 1px 7px;
+    border-radius: 10px;
+  }
+  .status-active  { background: #1e4a3e; color: #4caf50; }
+  .status-stayed  { background: #1e3a4a; color: #64b5f6; }
+  .status-busted  { background: #3a1e1e; color: #e57373; }
+  .status-left    { background: #2a2a2a; color: #888; }
+
+  .pc-round-score { font-size: 11px; color: #f5c518; }
+
+  .pc-total {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 40px;
+  }
+  .total-score {
+    font-size: 20px;
+    font-weight: 900;
+    color: #f5c518;
+  }
+  .total-label { font-size: 10px; color: #556677; }
+
+  /* Cards area */
+  .pc-area { display: flex; flex-direction: column; gap: 5px; }
+  .area-numbers { display: flex; flex-wrap: wrap; gap: 4px; }
+  .num-card {
+    width: 30px;
+    height: 40px;
+    background: linear-gradient(160deg, #ffffff, #e8e8e8);
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 1px 1px 3px rgba(0,0,0,0.4);
+  }
+  .num-card-val {
+    font-size: 14px;
+    font-weight: 900;
+    color: #1a1a2e;
+  }
+  .area-empty-text {
+    font-size: 11px;
+    color: #334455;
+    font-style: italic;
+  }
+  .area-modifiers { display: flex; flex-wrap: wrap; gap: 4px; }
+  .mod-card {
+    height: 24px;
+    padding: 0 8px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .mod-plus { background: #1e4a2e; color: #4caf50; border: 1px solid #2e6a3e; }
+  .mod-x2   { background: #4a1e3e; color: #e91e8c; border: 1px solid #6a2e5e; }
+  .mod-sc   { background: #4a3a1e; color: #f5c518; border: 1px solid #6a5a2e; }
+
+  .pc-preview {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 4px;
+  }
+  .preview-label { font-size: 11px; color: #556677; }
+  .preview-score { font-size: 13px; font-weight: 700; color: #8899ff; }
+
+  .turn-indicator {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: #e94560;
+    border-radius: 2px 0 0 2px;
+  }
+
+  /* Action bar */
+  .action-bar {
+    flex-shrink: 0;
+    background: #0f1a2e;
+    border-top: 1px solid #223;
+    padding: 8px 16px 16px;
+  }
+  .action-timer { margin-bottom: 8px; }
+  .timer-text {
+    font-size: 13px;
+    color: #8899aa;
+    display: block;
+    margin-bottom: 4px;
+  }
+  .timer-bar {
+    height: 4px;
+    background: #223344;
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .timer-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #4caf50, #8bc34a);
+    border-radius: 2px;
+    width: 73%;
+  }
+  .action-buttons { display: flex; gap: 12px; }
+  .btn-hit, .btn-stay {
+    flex: 1;
+    height: 48px;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 700;
+    border: none;
+    gap: 2px;
+    cursor: pointer;
+    color: white;
+  }
+  .btn-hit {
+    background: linear-gradient(135deg, #e94560, #c0392b);
+    box-shadow: 0 2px 8px rgba(233,69,96,0.4);
+  }
+  .btn-stay {
+    background: linear-gradient(135deg, #2196f3, #1565c0);
+    box-shadow: 0 2px 8px rgba(33,150,243,0.4);
+  }
+  .btn-icon { font-size: 16px; }
+
+  /* Log */
+  .log-section {
+    flex-shrink: 0;
+    height: 70px;
+    background: #0d1525;
+    border-top: 1px solid #1a2540;
+    padding: 6px 12px;
+    overflow-y: auto;
+  }
+  .log-item {
+    padding: 3px 0;
+    border-bottom: 1px solid #1a2540;
+  }
+  .log-msg {
+    font-size: 11px;
+    color: #667788;
+    line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+
+<div class="page">
+  <!-- Header -->
+  <div class="game-header">
+    <div class="header-left">
+      <span class="round-label">第 2 轮</span>
+      <span class="pile-label">牌堆 67 张</span>
+    </div>
+    <div class="header-center">
+      <span class="turn-hint">轮到你了！</span>
+    </div>
+    <div class="header-right"></div>
+  </div>
+
+  <!-- Players -->
+  <div class="players-scroll">
+    <div class="players-list">
+
+      <!-- Player A (me, current turn, active) -->
+      <div class="player-card current-turn my-card">
+        <div class="turn-indicator"></div>
+        <div class="pc-header">
+          <img class="pc-avatar" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='35' r='22' fill='%23e94560'/%3E%3Cellipse cx='50' cy='85' rx='30' ry='22' fill='%23e94560'/%3E%3C/svg%3E" alt="" style="border-color: #e94560;">
+          <div class="pc-info">
+            <div class="pc-name-row">
+              <span class="pc-name">Player_A</span>
+              <span class="pc-you">(我)</span>
+              <span class="pc-host">房主</span>
+            </div>
+            <div class="pc-status-row">
+              <span class="status-badge status-active">在场</span>
+            </div>
+          </div>
+          <div class="pc-total">
+            <span class="total-score">23</span>
+            <span class="total-label">总分</span>
+          </div>
+        </div>
+        <div class="pc-area">
+          <div class="area-numbers">
+            <div class="num-card"><span class="num-card-val">3</span></div>
+            <div class="num-card"><span class="num-card-val">7</span></div>
+            <div class="num-card"><span class="num-card-val">11</span></div>
+          </div>
+          <div class="area-modifiers">
+            <div class="mod-card mod-sc"><span>SC</span></div>
+          </div>
+        </div>
+        <div class="pc-preview">
+          <span class="preview-label">预估</span>
+          <span class="preview-score">21</span>
+        </div>
+      </div>
+
+      <!-- Player B (stayed) -->
+      <div class="player-card stayed">
+        <div class="pc-header">
+          <img class="pc-avatar" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='35' r='22' fill='%234caf50'/%3E%3Cellipse cx='50' cy='85' rx='30' ry='22' fill='%234caf50'/%3E%3C/svg%3E" alt="">
+          <div class="pc-info">
+            <div class="pc-name-row">
+              <span class="pc-name">Player_B</span>
+            </div>
+            <div class="pc-status-row">
+              <span class="status-badge status-stayed">停留</span>
+              <span class="pc-round-score">本轮 +18</span>
+            </div>
+          </div>
+          <div class="pc-total">
+            <span class="total-score">41</span>
+            <span class="total-label">总分</span>
+          </div>
+        </div>
+        <div class="pc-area">
+          <div class="area-numbers">
+            <div class="num-card"><span class="num-card-val">5</span></div>
+            <div class="num-card"><span class="num-card-val">9</span></div>
+            <div class="num-card"><span class="num-card-val">0</span></div>
+          </div>
+          <div class="area-modifiers">
+            <div class="mod-card mod-plus"><span>+4</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Player C (busted) -->
+      <div class="player-card busted">
+        <div class="pc-header">
+          <img class="pc-avatar" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='35' r='22' fill='%232196f3'/%3E%3Cellipse cx='50' cy='85' rx='30' ry='22' fill='%232196f3'/%3E%3C/svg%3E" alt="">
+          <div class="pc-info">
+            <div class="pc-name-row">
+              <span class="pc-name">Player_C</span>
+            </div>
+            <div class="pc-status-row">
+              <span class="status-badge status-busted">爆牌</span>
+              <span class="pc-round-score">本轮 +0</span>
+            </div>
+          </div>
+          <div class="pc-total">
+            <span class="total-score">15</span>
+            <span class="total-label">总分</span>
+          </div>
+        </div>
+        <div class="pc-area">
+          <span class="area-empty-text">无牌</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Action Bar -->
+  <div class="action-bar">
+    <div class="action-timer">
+      <span class="timer-text">22s</span>
+      <div class="timer-bar">
+        <div class="timer-fill"></div>
+      </div>
+    </div>
+    <div class="action-buttons">
+      <button class="btn-hit">
+        <span class="btn-icon">&#127924;</span>
+        <span>HIT</span>
+      </button>
+      <button class="btn-stay">
+        <span class="btn-icon">&#9995;</span>
+        <span>STAY</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Log -->
+  <div class="log-section">
+    <div class="log-item"><span class="log-msg">Player_C 抽到 9，与已有的 9 重复，爆牌！</span></div>
+    <div class="log-item"><span class="log-msg">Player_B 选择 Stay，本轮得 18 分</span></div>
+    <div class="log-item"><span class="log-msg">Player_A 抽到 11，加入牌区</span></div>
+    <div class="log-item"><span class="log-msg">Player_A 抽到 SC，获得一次保护机会</span></div>
+  </div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Flip 7 特效预览</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #1a1a2e;
+    font-family: -apple-system, "Helvetica Neue", sans-serif;
+    overflow: hidden;
+  }
+
+  .trigger-btn {
+    background: linear-gradient(135deg, #f5c518, #e6a800);
+    color: #1a1a2e;
+    font-size: 18px;
+    font-weight: 700;
+    border-radius: 10px;
+    border: none;
+    padding: 14px 36px;
+    cursor: pointer;
+    transition: transform 0.15s;
+  }
+  .trigger-btn:active { transform: scale(0.95); }
+
+  /* ===== 特效浮层 ===== */
+  .flip7-mask {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.85);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+    animation: mask-in 0.3s ease-out;
+  }
+  .flip7-mask.show { display: flex; }
+
+  @keyframes mask-in {
+    0% { opacity: 0; }
+    100% { opacity: 1; }
+  }
+
+  .flip7-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+    width: 100%;
+    padding: 0 24px;
+  }
+
+  /* ===== 背景粒子 ===== */
+  .particles {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .particle {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #f5c518;
+    opacity: 0;
+  }
+  .flip7-mask.show .particle {
+    animation: particle-fly 2.5s ease-out forwards;
+  }
+
+  .p1 { left: 10%; top: 50%; animation-delay: 0.1s; background: #f5c518; }
+  .p2 { left: 30%; top: 40%; animation-delay: 0.3s; background: #ff6b6b; }
+  .p3 { left: 50%; top: 60%; animation-delay: 0.2s; background: #ffd93d; }
+  .p4 { left: 70%; top: 45%; animation-delay: 0.4s; background: #6bcb77; }
+  .p5 { left: 85%; top: 55%; animation-delay: 0.15s; background: #4d96ff; }
+  .p6 { left: 20%; top: 65%; animation-delay: 0.35s; background: #ff6b6b; }
+  .p7 { left: 60%; top: 35%; animation-delay: 0.25s; background: #f5c518; }
+  .p8 { left: 40%; top: 70%; animation-delay: 0.45s; background: #ffd93d; }
+  .p9  { left: 15%; top: 30%; animation-delay: 0.5s; background: #4d96ff; }
+  .p10 { left: 75%; top: 70%; animation-delay: 0.55s; background: #6bcb77; }
+  .p11 { left: 45%; top: 25%; animation-delay: 0.6s; background: #f5c518; }
+  .p12 { left: 90%; top: 40%; animation-delay: 0.65s; background: #ffd93d; }
+
+  @keyframes particle-fly {
+    0% { opacity: 1; transform: translateY(0) scale(1); }
+    50% { opacity: 0.8; }
+    100% { opacity: 0; transform: translateY(-350px) scale(0.3); }
+  }
+
+  /* ===== 主标题 ===== */
+  .flip7-title-wrap {
+    position: relative;
+    margin-bottom: 28px;
+    opacity: 0;
+  }
+  .flip7-mask.show .flip7-title-wrap {
+    animation: title-enter 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  }
+
+  .flip7-title {
+    font-size: 56px;
+    font-weight: 900;
+    color: #f5c518;
+    letter-spacing: 5px;
+    text-shadow:
+      0 0 12px rgba(245, 197, 24, 0.8),
+      0 0 36px rgba(245, 197, 24, 0.4),
+      0 0 72px rgba(245, 197, 24, 0.2);
+  }
+
+  .title-glow {
+    position: absolute;
+    inset: -24px -36px;
+    background: radial-gradient(ellipse, rgba(245, 197, 24, 0.25) 0%, transparent 70%);
+    border-radius: 50%;
+    animation: glow-pulse 1.5s ease-in-out infinite;
+  }
+
+  @keyframes title-enter {
+    0% { opacity: 0; transform: scale(2.5) rotate(-5deg); }
+    100% { opacity: 1; transform: scale(1) rotate(0deg); }
+  }
+
+  @keyframes glow-pulse {
+    0%, 100% { opacity: 0.6; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.15); }
+  }
+
+  /* ===== 玩家信息 ===== */
+  .flip7-player {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 32px;
+    opacity: 0;
+  }
+  .flip7-mask.show .flip7-player {
+    animation: fade-up 0.5s 0.3s ease-out forwards;
+  }
+
+  .flip7-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: 3px solid #f5c518;
+    box-shadow: 0 0 10px rgba(245, 197, 24, 0.5);
+    background: #334;
+    object-fit: cover;
+  }
+
+  .flip7-name {
+    font-size: 22px;
+    font-weight: 700;
+    color: #ffffff;
+  }
+
+  @keyframes fade-up {
+    0% { opacity: 0; transform: translateY(18px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ===== 卡牌展示 ===== */
+  .flip7-cards {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 32px;
+  }
+
+  .flip7-card {
+    width: 46px;
+    height: 64px;
+    background: linear-gradient(160deg, #ffffff, #e8e8e8);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow:
+      0 3px 8px rgba(0, 0, 0, 0.4),
+      0 0 12px rgba(245, 197, 24, 0.3);
+    border: 1.5px solid rgba(245, 197, 24, 0.5);
+    opacity: 0;
+  }
+  .flip7-mask.show .flip7-card {
+    animation: card-flip-in 0.4s ease-out forwards;
+  }
+
+  .flip7-card-val {
+    font-size: 20px;
+    font-weight: 900;
+    color: #1a1a2e;
+  }
+
+  .flip7-mask.show .flip7-card:nth-child(1) { animation-delay: 0.4s; }
+  .flip7-mask.show .flip7-card:nth-child(2) { animation-delay: 0.55s; }
+  .flip7-mask.show .flip7-card:nth-child(3) { animation-delay: 0.7s; }
+  .flip7-mask.show .flip7-card:nth-child(4) { animation-delay: 0.85s; }
+  .flip7-mask.show .flip7-card:nth-child(5) { animation-delay: 1.0s; }
+  .flip7-mask.show .flip7-card:nth-child(6) { animation-delay: 1.15s; }
+  .flip7-mask.show .flip7-card:nth-child(7) { animation-delay: 1.3s; }
+
+  @keyframes card-flip-in {
+    0% { opacity: 0; transform: perspective(400px) rotateY(90deg) scale(0.5); }
+    60% { opacity: 1; transform: perspective(400px) rotateY(-10deg) scale(1.1); }
+    100% { opacity: 1; transform: perspective(400px) rotateY(0deg) scale(1); }
+  }
+
+  /* ===== 得分 ===== */
+  .flip7-score-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    opacity: 0;
+  }
+  .flip7-mask.show .flip7-score-wrap {
+    animation: score-pop 0.5s 1.6s ease-out forwards;
+  }
+
+  .flip7-score {
+    font-size: 28px;
+    font-weight: 900;
+    color: #f5c518;
+    text-shadow: 0 0 16px rgba(245, 197, 24, 0.6);
+  }
+
+  .flip7-bonus {
+    font-size: 15px;
+    color: #ffd93d;
+    opacity: 0.8;
+  }
+
+  @keyframes score-pop {
+    0% { opacity: 0; transform: scale(0.3); }
+    70% { opacity: 1; transform: scale(1.15); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+</style>
+</head>
+<body>
+
+<button class="trigger-btn" onclick="trigger()">触发 Flip 7 特效</button>
+
+<div class="flip7-mask" id="mask">
+  <div class="flip7-container">
+    <div class="particles">
+      <div class="particle p1"></div>
+      <div class="particle p2"></div>
+      <div class="particle p3"></div>
+      <div class="particle p4"></div>
+      <div class="particle p5"></div>
+      <div class="particle p6"></div>
+      <div class="particle p7"></div>
+      <div class="particle p8"></div>
+      <div class="particle p9"></div>
+      <div class="particle p10"></div>
+      <div class="particle p11"></div>
+      <div class="particle p12"></div>
+    </div>
+
+    <div class="flip7-title-wrap">
+      <span class="flip7-title">FLIP 7!</span>
+      <div class="title-glow"></div>
+    </div>
+
+    <div class="flip7-player">
+      <div class="flip7-avatar"></div>
+      <span class="flip7-name">wwbx</span>
+    </div>
+
+    <div class="flip7-cards">
+      <div class="flip7-card"><span class="flip7-card-val">3</span></div>
+      <div class="flip7-card"><span class="flip7-card-val">5</span></div>
+      <div class="flip7-card"><span class="flip7-card-val">1</span></div>
+      <div class="flip7-card"><span class="flip7-card-val">9</span></div>
+      <div class="flip7-card"><span class="flip7-card-val">11</span></div>
+      <div class="flip7-card"><span class="flip7-card-val">6</span></div>
+      <div class="flip7-card"><span class="flip7-card-val">8</span></div>
+    </div>
+
+    <div class="flip7-score-wrap">
+      <span class="flip7-score">获得 72 分</span>
+      <span class="flip7-bonus">含 +15 奖励</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  let timer = null;
+  function trigger() {
+    const mask = document.getElementById('mask');
+    mask.classList.remove('show');
+    // force reflow to restart animations
+    void mask.offsetWidth;
+    mask.classList.add('show');
+    clearTimeout(timer);
+    timer = setTimeout(() => mask.classList.remove('show'), 4000);
+  }
+</script>
+</body>
+</html>

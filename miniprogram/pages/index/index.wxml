@@ -1,0 +1,164 @@
+<!-- ============================================================
+     index.wxml — 首页
+     ============================================================ -->
+<view class="container index-page">
+
+  <!-- Logo 区域 -->
+  <view class="logo-section">
+    <view class="logo-badge">
+      <text class="logo-num">7</text>
+    </view>
+    <text class="logo-title">FLIP 7</text>
+    <text class="logo-sub">2~6 人联机</text>
+  </view>
+
+  <!-- 已设置资料：头像和昵称直接可编辑 -->
+  <view wx:if="{{userInfo}}" class="user-section">
+    <view class="avatar-wrap">
+      <image class="user-avatar" src="{{tempAvatarUrl || userInfo.avatarUrl}}" mode="aspectFill"/>
+      <button class="btn-avatar-overlay" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar"/>
+    </view>
+    <input
+      class="nickname-display"
+      type="nickname"
+      maxlength="12"
+      value="{{nickName}}"
+      bindinput="onNicknameInput"
+      bindblur="onNicknameBlur"
+    />
+  </view>
+
+  <!-- 首次设置 -->
+  <view wx:else class="user-section user-login">
+    <!-- 未选头像：醒目按钮 -->
+    <button wx:if="{{!tempAvatarUrl}}" class="btn-get-user btn-get-user-highlight" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar">
+      <text>点击设置头像</text>
+    </button>
+    <!-- 已选头像：显示预览（可点击重选） -->
+    <view wx:if="{{tempAvatarUrl}}" class="avatar-wrap">
+      <image class="user-avatar" src="{{tempAvatarUrl}}" mode="aspectFill"/>
+      <button class="btn-avatar-overlay" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar"/>
+    </view>
+    <view class="nickname-wrap" wx:if="{{tempAvatarUrl}}">
+      <input
+        class="nickname-input"
+        type="nickname"
+        placeholder="请输入昵称"
+        bindinput="onNicknameInput"
+        bindblur="onNicknameBlur"
+        value="{{nickName}}"
+        maxlength="12"
+      />
+    </view>
+  </view>
+
+  <!-- 操作区域 -->
+  <view class="action-section">
+    <button
+      class="btn btn-primary btn-create {{!userInfo && !(tempAvatarUrl && nickName) ? 'btn-disabled' : ''}}"
+      bindtap="onCreateRoom"
+      loading="{{creating}}"
+      disabled="{{creating}}"
+    >
+      <text>创建房间</text>
+    </button>
+
+    <view class="join-section">
+      <view class="join-input-wrap">
+        <input
+          class="join-input"
+          type="number"
+          placeholder="输入 6 位房间码"
+          maxlength="6"
+          bindinput="onRoomCodeInput"
+          value="{{roomCode}}"
+        />
+        <view class="join-icon" wx:if="{{roomCode.length === 6}}">✓</view>
+      </view>
+      <button
+        class="btn btn-secondary btn-join {{!userInfo && !(tempAvatarUrl && nickName) ? 'btn-disabled' : ''}}"
+        bindtap="onJoinRoom"
+        loading="{{joining}}"
+        disabled="{{joining}}"
+      >
+        <text>加入房间</text>
+      </button>
+    </view>
+  </view>
+
+  <!-- 规则简介 -->
+  <view class="rules-section">
+    <text class="rules-title">游戏规则简介</text>
+    <view class="rules-list">
+      <view class="rule-item">
+        <text class="rule-dot">●</text>
+        <text class="rule-text">收集不重复的数字牌，数字越多越高分</text>
+      </view>
+      <view class="rule-item">
+        <text class="rule-dot">●</text>
+        <text class="rule-text">集齐 7 张数字牌触发 Flip 7，获 +15 奖励</text>
+      </view>
+      <view class="rule-item">
+        <text class="rule-dot">●</text>
+        <text class="rule-text">抽到重复数字直接爆牌，本轮得分清零</text>
+      </view>
+      <view class="rule-item">
+        <text class="rule-dot">●</text>
+        <text class="rule-text">总分最先达到 200 分的玩家获胜</text>
+      </view>
+    </view>
+
+    <!-- 详细规则展开/收起 -->
+    <view class="detail-toggle" bindtap="onToggleDetailRules">
+      <text>{{showDetailRules ? '收起完整规则' : '查看完整规则 >'}}</text>
+    </view>
+
+    <view wx:if="{{showDetailRules}}" class="detail-rules">
+      <view class="detail-block">
+        <text class="detail-heading">牌组（共 94 张）</text>
+        <view class="detail-list">
+          <text class="detail-text">数字牌 0~12：数字 N 有 N 张（0 只有 1 张），共 79 张</text>
+          <text class="detail-text">Freeze! ×3：强制指定一名玩家停留</text>
+          <text class="detail-text">Flip 3! ×3：强制指定一名玩家连抽 3 张</text>
+          <text class="detail-text">Second Chance ×3：自动抵消一次爆牌</text>
+          <text class="detail-text">加分牌 +2/+4/+6/+8/+10 各 1 张：直接加分</text>
+          <text class="detail-text">×2 ×1：数字牌总和翻倍</text>
+        </view>
+      </view>
+
+      <view class="detail-block">
+        <text class="detail-heading">游戏流程</text>
+        <view class="detail-list">
+          <text class="detail-text">按座位号轮流操作，每回合选择 Hit（抽牌）或 Stay（停留锁分）</text>
+          <text class="detail-text">所有人 Stay 或爆牌后，本轮结束，进入下一轮</text>
+          <text class="detail-text">30 秒未操作自动 Stay</text>
+        </view>
+      </view>
+
+      <view class="detail-block">
+        <text class="detail-heading">爆牌</text>
+        <view class="detail-list">
+          <text class="detail-text">抽到与已有牌重复的数字 → 爆牌，本轮 0 分</text>
+          <text class="detail-text">持有 Second Chance 可自动抵消一次</text>
+        </view>
+      </view>
+
+      <view class="detail-block">
+        <text class="detail-heading">Flip 7</text>
+        <view class="detail-list">
+          <text class="detail-text">集齐 7 张不同数字牌触发，额外 +15 分奖励</text>
+          <text class="detail-text">其余玩家强制停留，本轮立刻结算</text>
+        </view>
+      </view>
+
+      <view class="detail-block">
+        <text class="detail-heading">计分</text>
+        <view class="detail-list">
+          <text class="detail-text">本轮得分 =（数字牌总和 × 是否有×2）+ 加分牌总和 + Flip 7 奖励</text>
+          <text class="detail-text">每轮得分累加到总分，总分先到 200 分者获胜</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+</view>

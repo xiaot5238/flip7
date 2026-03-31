@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=375, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Flip 7 - 等待室</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, 'PingFang SC', 'Helvetica Neue', sans-serif;
+    background: linear-gradient(180deg, #1a1a2e 0%, #16213e 100%);
+    color: #e0e0e0;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+  }
+
+  .page {
+    width: 375px;
+    min-height: 100vh;
+    padding: 16px 20px 110px;
+  }
+
+  /* Header */
+  .room-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 16px 0 12px;
+    margin-bottom: 4px;
+  }
+  .room-label {
+    font-size: 12px;
+    color: #8899aa;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+  .room-code-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: #16213e;
+    border: 1px solid #334466;
+    border-radius: 10px;
+    padding: 10px 24px;
+    margin: 6px 0 4px;
+    cursor: pointer;
+  }
+  .room-code {
+    font-size: 40px;
+    font-weight: 900;
+    color: #e94560;
+    letter-spacing: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+  .room-copy-hint {
+    font-size: 11px;
+    color: #556677;
+    margin-top: 2px;
+  }
+  .room-players-hint {
+    font-size: 13px;
+    color: #8899aa;
+  }
+
+  /* Section title */
+  .section-title {
+    font-size: 13px;
+    color: #8899aa;
+    font-weight: 600;
+    letter-spacing: 1px;
+    display: block;
+    margin-bottom: 10px;
+  }
+
+  /* Seats Grid */
+  .seats-section { margin-bottom: 12px; }
+  .seats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .seat-cell {
+    border-radius: 10px;
+    height: 100px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .seat-empty {
+    background: #16213e;
+    border: 1px dashed #334466;
+  }
+  .seat-taken {
+    background: #1e2a4a;
+    border: 1px solid #2a3a5e;
+  }
+  .seat-mine {
+    background: #1e3a2e;
+    border: 2px solid #e94560;
+    box-shadow: 0 0 10px rgba(233,69,96,0.3);
+  }
+  .seat-num {
+    font-size: 20px;
+    font-weight: 700;
+    color: #334466;
+  }
+  .seat-empty-text {
+    font-size: 11px;
+    color: #334466;
+    margin-top: 2px;
+  }
+  .seat-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 2px solid #2a3a5e;
+    object-fit: cover;
+  }
+  .seat-mine .seat-avatar { border-color: #e94560; }
+  .seat-name {
+    font-size: 12px;
+    color: #ccd;
+    margin-top: 4px;
+    max-width: 80px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .seat-badge {
+    font-size: 10px;
+    color: white;
+    padding: 1px 6px;
+    border-radius: 4px;
+    margin-top: 2px;
+  }
+  .badge-host { background: #e94560; }
+  .badge-me { background: #4caf50; }
+
+  /* Unseated */
+  .unseated-section { margin-bottom: 12px; }
+  .unseated-list { display: flex; flex-wrap: wrap; gap: 8px; }
+  .unseated-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: #16213e;
+    border-radius: 20px;
+    padding: 6px 10px;
+  }
+  .unseated-avatar {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+  .unseated-name { font-size: 13px; color: #ccd; }
+
+  /* Action bar */
+  .room-action {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 375px;
+    padding: 10px 20px 20px;
+    background: linear-gradient(to top, #16213e 70%, transparent);
+  }
+  .btn-start {
+    width: 100%;
+    min-height: 48px;
+    padding: 10px 12px;
+    line-height: 1.4;
+    background: linear-gradient(135deg, #e94560, #c0392b);
+    color: #fff;
+    font-size: 18px;
+    font-weight: 700;
+    border-radius: 10px;
+    border: none;
+    box-shadow: 0 2px 10px rgba(233,69,96,0.4);
+    cursor: pointer;
+  }
+  .waiting-hint {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 16px 0;
+  }
+  .waiting-text { font-size: 14px; color: #8899aa; }
+  .waiting-dots { display: flex; gap: 6px; }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #e94560;
+    animation: bounce 1.2s infinite ease-in-out;
+  }
+  .dot:nth-child(2) { animation-delay: 0.2s; }
+  .dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce {
+    0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+    40% { transform: scale(1); opacity: 1; }
+  }
+
+  /* SVG avatar helper */
+  .svg-avatar {
+    background: #2a3a5e;
+  }
+</style>
+</head>
+<body>
+
+<div class="page">
+  <!-- Room Header -->
+  <div class="room-header">
+    <span class="room-label">房间码</span>
+    <div class="room-code-wrap">
+      <span class="room-code">385721</span>
+      <span class="room-copy-hint">点击复制</span>
+    </div>
+    <span class="room-players-hint">3/6 人已选座</span>
+  </div>
+
+  <!-- Seats -->
+  <div class="seats-section">
+    <span class="section-title">选择座位</span>
+    <div class="seats-grid">
+      <!-- Seat 1: Host (me) -->
+      <div class="seat-cell seat-mine">
+        <img class="seat-avatar" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='35' r='22' fill='%23e94560'/%3E%3Cellipse cx='50' cy='85' rx='30' ry='22' fill='%23e94560'/%3E%3C/svg%3E" alt="">
+        <span class="seat-name">Player_A</span>
+        <span class="seat-badge badge-me">我</span>
+      </div>
+      <!-- Seat 2: Another player -->
+      <div class="seat-cell seat-taken">
+        <img class="seat-avatar" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='35' r='22' fill='%234caf50'/%3E%3Cellipse cx='50' cy='85' rx='30' ry='22' fill='%234caf50'/%3E%3C/svg%3E" alt="">
+        <span class="seat-name">Player_B</span>
+      </div>
+      <!-- Seat 3: Another player -->
+      <div class="seat-cell seat-taken">
+        <img class="seat-avatar" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='35' r='22' fill='%232196f3'/%3E%3Cellipse cx='50' cy='85' rx='30' ry='22' fill='%232196f3'/%3E%3C/svg%3E" alt="">
+        <span class="seat-name">Player_C</span>
+        <span class="seat-badge badge-host">房主</span>
+      </div>
+      <!-- Seat 4: Empty -->
+      <div class="seat-cell seat-empty">
+        <span class="seat-num">4</span>
+        <span class="seat-empty-text">空座</span>
+      </div>
+      <!-- Seat 5: Empty -->
+      <div class="seat-cell seat-empty">
+        <span class="seat-num">5</span>
+        <span class="seat-empty-text">空座</span>
+      </div>
+      <!-- Seat 6: Empty -->
+      <div class="seat-cell seat-empty">
+        <span class="seat-num">6</span>
+        <span class="seat-empty-text">空座</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Action -->
+  <div class="room-action">
+    <button class="btn-start">开始游戏</button>
+  </div>
+</div>
+
+</body>
+</html>

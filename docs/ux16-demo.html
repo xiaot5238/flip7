@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UX-16 爆牌特效对比</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: #111; font-family: -apple-system, BlinkMacSystemFont, sans-serif; color: #ccc; padding-bottom: 40px; }
+.page-title { text-align: center; padding: 20px; font-size: 18px; color: #aaa; }
+
+.demo-container { display: flex; justify-content: center; gap: 30px; padding: 10px; flex-wrap: wrap; }
+.demo-wrapper { display: flex; flex-direction: column; align-items: center; width: 340px; }
+.demo-label { font-size: 14px; color: #888; margin-bottom: 10px; text-align: center; }
+
+.phone-frame { width: 320px; background: #1a1a2e; border-radius: 20px; overflow: hidden; border: 2px solid #333; }
+.game-header { display: flex; justify-content: space-between; padding: 10px 14px; background: #0f1a2e; border-bottom: 1px solid #223; }
+.round-label { font-size: 12px; color: #8899aa; }
+
+.player-card { background: #16213e; border-radius: 14px; padding: 12px 16px; margin: 8px; border: 2px solid #223344; }
+
+/* v1: 当前线上 */
+.v1 .num-card-bust { background: linear-gradient(135deg, #e94560, #c0392b) !important; color: #fff !important; box-shadow: 0 4px 12px rgba(233,69,96,0.5); }
+.v1 .bust-label { color: #e94560; font-size: 22px; font-weight: 900; }
+
+/* v2: 改进版 - 灰底牌 + 暗红Bust + 全部删除线 */
+@keyframes shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
+.v2 .player-card.busted { animation: shake 0.4s ease-in-out; }
+/* 所有数字牌灰底 + 删除线 */
+.v2 .num-card { background: #d0d0d0 !important; color: #333 !important; text-decoration: line-through; opacity: 0.6; }
+/* 重复的那张牌：暗红 + 更强删除线 */
+.v2 .num-card-bust { background: #2a2a2a !important; color: #8b0000 !important; text-decoration: line-through; border: 2px dashed #444; opacity: 1; }
+/* 标签保持不变 */
+.v2 .pc-info { display: flex; align-items: center; gap: 6px; flex: 1; }
+/* 标签颜色和删除线一致 */
+.v2 .bust-label { color: #8b0000; font-size: 22px; font-weight: 900; }
+.v2 .status-badge { background: #3a1e1e; color: #e57373; }
+.v2 .total-score { color: #f5c518; }
+
+/* 通用 */
+.pc-header { display: flex; align-items: center; gap: 10px; }
+.pc-info { display: flex; align-items: center; gap: 6px; flex: 1; }
+.pc-avatar { width: 40px; height: 40px; border-radius: 50%; background: #334466; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+.pc-name { font-size: 16px; font-weight: 600; color: #ddd; flex: 1; }
+.status-badge { font-size: 10px; padding: 2px 8px; border-radius: 10px; }
+.pc-total { text-align: right; }
+.total-score { font-size: 24px; font-weight: 900; color: #f5c518; }
+.total-label { font-size: 10px; color: #556677; }
+.area-numbers { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 8px; }
+.num-card { width: 38px; height: 48px; background: #fff; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 900; color: #1a1a2e; }
+.bust-label { margin-left: 6px; }
+.info-box { background: #16213e; border-radius: 10px; padding: 10px 14px; margin: 8px; color: #8899aa; font-size: 11px; line-height: 1.5; }
+.info-title { font-weight: 600; color: #ccc; margin-bottom: 4px; }
+</style>
+</head>
+<body>
+
+<div class="page-title">UX-16 爆牌特效风格对比</div>
+
+<div class="demo-container">
+
+  <div class="demo-wrapper">
+    <div class="demo-label"><strong>当前线上版本</strong></div>
+    <div class="phone-frame v1">
+      <div class="game-header"><span class="round-label">第 3 轮</span></div>
+      <div class="player-card">
+        <div class="pc-header">
+          <div class="pc-avatar">😎</div>
+          <div class="pc-info">
+            <span class="pc-name">玩家A</span>
+            <span class="status-badge" style="background:#3a1e1e;color:#e57373">爆牌</span>
+          </div>
+          <div class="pc-total"><span class="total-score">45</span><span class="total-label">总分</span></div>
+        </div>
+        <div class="area-numbers">
+          <div class="num-card">3</div>
+          <div class="num-card">7</div>
+          <div class="num-card num-card-bust">5</div>
+          <span class="bust-label">Bust!</span>
+        </div>
+      </div>
+      <div class="info-box">亮红色 + 白底 + 仅重复牌变色</div>
+    </div>
+  </div>
+
+  <div class="demo-wrapper">
+    <div class="demo-label"><strong>改进版 v2</strong></div>
+    <div class="phone-frame v2">
+      <div class="game-header"><span class="round-label">第 3 轮</span></div>
+      <div class="player-card busted">
+        <div class="pc-header">
+          <div class="pc-avatar">😎</div>
+          <div class="pc-info">
+            <span class="pc-name">玩家A</span>
+            <span class="status-badge">爆牌</span>
+          </div>
+          <div class="pc-total"><span class="total-score">45</span><span class="total-label">总分</span></div>
+        </div>
+        <div class="area-numbers">
+          <div class="num-card">3</div>
+          <div class="num-card">7</div>
+          <div class="num-card num-card-bust">5</div>
+          <span class="bust-label">Bust!</span>
+        </div>
+      </div>
+      <div class="info-box">灰底牌 + 暗红Bust + 抖动动画</div>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>

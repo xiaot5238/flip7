@@ -1,0 +1,352 @@
+<!-- ============================================================
+     game.wxml — 游戏主界面
+     ============================================================ -->
+<view class="container game-page" bindtap="onPageTap">
+
+  <!-- ===== 顶部信息栏 ===== -->
+  <view class="game-header">
+    <view class="header-left">
+      <text class="round-label">第 {{round}} 轮</text>
+      <text class="pile-label">牌堆 {{drawPileCount}} 张</text>
+    </view>
+    <view class="header-center">
+      <text class="turn-hint" wx:if="{{isMyTurn && gameStatus === 'playing'}}">轮到你了！</text>
+      <text class="turn-hint turn-other" wx:elif="{{gameStatus === 'playing'}}">{{currentPlayerName}} 正在操作</text>
+      <text class="turn-hint turn-selecting" wx:elif="{{gameStatus === 'selecting_target'}}">{{waitingActionHint || '等待选择目标'}}</text>
+      <text class="turn-hint turn-other" wx:elif="{{gameStatus === 'round_end'}}">本轮结束</text>
+      <text class="f3-badge" wx:if="{{f3Active}}">F3 ×{{f3Remaining}}</text>
+    </view>
+    <view class="header-right">
+      <text class="room-code-label">房间 {{roomCode}}</text>
+    </view>
+  </view>
+
+  <!-- ===== 玩家列表（可滚动）===== -->
+  <scroll-view class="players-scroll" scroll-x="{{false}}" scroll-y="{{true}}" enhanced="{{true}}" scroll-into-view="{{scrollToPlayer}}" scroll-with-animation="{{true}}">
+    <view class="players-list">
+      <view
+        wx:for="{{players}}"
+        wx:key="id"
+        id="player-{{item.seat}}"
+        class="player-card {{bustShowingId === item.id ? 'bust-showing' : item.status}} {{item.isCurrentTurn ? 'current-turn' : ''}} {{item.id === myOpenid ? 'my-card' : ''}} {{emojiTargetSeat === item.seat ? 'emoji-target' : ''}}"
+        data-seat="{{item.seat}}"
+        data-player-id="{{item.id}}"
+      >
+        <!-- 头部：头像+名称+状态 -->
+        <view class="pc-header">
+          <view class="pc-avatar-wrap" catchtap="onPlayerCardTap" data-seat="{{item.seat}}">
+            <image class="pc-avatar" src="{{item.avatarUrl || '/assets/default-avatar.png'}}" mode="aspectFill" binderror="onAvatarError" data-player-id="{{item.id}}"/>
+          </view>
+          <view class="pc-info">
+            <view class="pc-name-row">
+              <text class="pc-name">{{item.name}}</text>
+              <text class="pc-you" wx:if="{{item.id === myOpenid}}">(我)</text>
+              <text class="pc-host" wx:if="{{item.id === hostId}}">房主</text>
+              <view class="status-badge status-{{item.status}}">
+                <text>{{item.status === 'active' ? '在场' : item.status === 'stayed' ? '停留' : item.status === 'left' ? '已离开' : '爆牌'}}</text>
+              </view>
+            </view>
+            <text class="pc-round-score" wx:if="{{item.status !== 'active'}}">
+              本轮 +{{item.roundScore}}
+            </text>
+          </view>
+          <view class="pc-total">
+            <text class="total-score">{{item.totalScore}}</text>
+            <text class="total-label">总分</text>
+            <text class="preview-score-right" wx:if="{{item.status === 'active' && item.area.numbers.length > 0}}">预估 {{item.previewScore}}</text>
+          </view>
+        </view>
+
+        <!-- 牌区 -->
+        <view class="pc-area">
+          <!-- 爆牌展示：临时恢复牌区 + 重复牌标红 + Bust! -->
+          <view wx:if="{{bustInfo && bustInfo.playerId === item.id}}" class="area-numbers bust-area">
+            <view
+              wx:for="{{bustInfo.numbers}}"
+              wx:key="index"
+              wx:for-item="num"
+              class="num-card {{num === bustInfo.bustCard && index === bustInfo.numbers.length - 1 ? 'num-card-bust' : ''}}"
+            >
+              <text class="num-card-val">{{num}}</text>
+            </view>
+            <text class="bust-label"><text class="bust-bang">!</text>BUST<text class="bust-bang">!</text></text>
+          </view>
+          <!-- SC 消耗展示：临时显示重复牌标红 -->
+          <view wx:elif="{{scUsedInfo && scUsedInfo.playerId === item.id}}" class="area-numbers sc-used-area">
+            <view
+              wx:for="{{item.area.numbers}}"
+              wx:key="*this"
+              wx:for-item="num"
+              class="num-card"
+            >
+              <text class="num-card-val">{{num}}</text>
+            </view>
+            <view class="num-card num-card-bust">
+              <text class="num-card-val">{{scUsedInfo.duplicateCard}}</text>
+            </view>
+            <text class="sc-used-label">消耗 SC</text>
+          </view>
+          <!-- 正常数字牌展示 -->
+          <view wx:elif="{{item.area.numbers.length > 0}}" class="area-numbers">
+            <view
+              wx:for="{{item.area.numbers}}"
+              wx:key="*this"
+              wx:for-item="num"
+              class="num-card"
+            >
+              <text class="num-card-val">{{num}}</text>
+            </view>
+          </view>
+          <view wx:else class="area-empty">
+            <text class="area-empty-text">无牌</text>
+          </view>
+
+          <!-- 修正牌行 -->
+          <view class="area-modifiers" wx:if="{{item.area.modifiers.length > 0 || item.area.hasX2 || item.area.scCount > 0}}">
+            <view
+              wx:for="{{item.area.modifiers}}"
+              wx:key="*this"
+              wx:for-item="mod"
+              class="mod-card mod-plus"
+            >
+              <text>+{{mod}}</text>
+            </view>
+            <view wx:if="{{item.area.hasX2}}" class="mod-card mod-x2">
+              <text>×2</text>
+            </view>
+            <view wx:if="{{item.area.scCount > 0}}" class="mod-card mod-sc">
+              <text>SC</text>
+            </view>
+          </view>
+        </view>
+
+        <!-- 当前回合指示器 -->
+        <view class="turn-indicator" wx:if="{{item.isCurrentTurn}}"></view>
+
+        <!-- 表情弹出面板（FEAT-01）— 定位在 player-card 内左下方 -->
+        <view class="emoji-popup" wx:if="{{emojiTargetSeat === item.seat}}" catchtap="noop">
+          <view class="emoji-popup-arrow"></view>
+          <view class="emoji-popup-grid">
+            <view
+              wx:for="{{emojiList}}"
+              wx:key="id"
+              wx:for-item="emoji"
+              class="emoji-popup-item"
+              catchtap="onEmojiTap"
+              data-emoji-id="{{emoji.id}}"
+              data-to-seat="{{item.seat}}"
+            >{{emoji.icon}}</view>
+          </view>
+        </view>
+      </view>
+    </view>
+  </scroll-view>
+
+  <!-- ===== 表情提示 ===== -->
+  <view class="emoji-hint" wx:if="{{gameStatus === 'playing' || gameStatus === 'selecting_target' || gameStatus === 'round_end'}}">
+    <text class="emoji-hint-text">点击玩家头像可发送表情</text>
+  </view>
+
+  <!-- ===== 操作区（当前玩家 / F3 自动抽牌蒙层）===== -->
+  <view class="action-bar" wx:if="{{(isMyTurn && gameStatus === 'playing') || f3AutoDraw}}">
+    <view class="action-timer" wx:if="{{isMyTurn && !f3AutoDraw}}">
+      <text class="timer-text">{{countdown}}s</text>
+      <view class="timer-bar">
+        <view class="timer-fill" style="width: {{countdown / 30 * 100}}%"></view>
+      </view>
+    </view>
+    <view class="action-buttons">
+      <button class="btn-stay" bindtap="onStay" loading="{{staying}}" disabled="{{hitting || staying || f3AutoDraw}}">STAY</button>
+      <button class="btn-hit" bindtap="onHit" loading="{{hitting}}" disabled="{{hitting || staying || f3AutoDraw}}">HIT</button>
+    </view>
+    <!-- F3 自动抽牌蒙层 -->
+    <view class="f3-overlay" wx:if="{{f3AutoDraw}}">
+      <text class="f3-overlay-label">{{f3AutoLabel}}</text>
+      <view class="f3-dots">
+        <view class="f3-dot {{f3AutoProgress >= 1 ? 'filled' : (f3AutoProgress === 0 ? 'current' : '')}}"></view>
+        <view class="f3-dot {{f3AutoProgress >= 2 ? 'filled' : (f3AutoProgress === 1 ? 'current' : '')}}"></view>
+        <view class="f3-dot {{f3AutoProgress >= 3 ? 'filled' : (f3AutoProgress === 2 ? 'current' : '')}}"></view>
+      </view>
+    </view>
+  </view>
+
+  <!-- ===== 日志区 ===== -->
+  <view class="log-section">
+    <scroll-view class="log-scroll" scroll-y="{{true}}" scroll-top="{{logScrollTop}}">
+      <view wx:for="{{logs}}" wx:key="ts" class="log-item">
+        <text class="log-msg">{{item.msg}}</text>
+      </view>
+      <view wx:if="{{logs.length === 0}}" class="log-empty">
+        <text>游戏日志将在这里显示</text>
+      </view>
+    </scroll-view>
+  </view>
+
+  <!-- ===== SC 消耗强提醒 ===== -->
+  <view class="sc-alert" wx:if="{{showScUsedAlert}}">
+    <text class="sc-alert-text">SC 已被消耗！你不再持有 Second Chance</text>
+  </view>
+
+  <!-- ===== 操作目标强提醒（UX-17） ===== -->
+  <view class="action-alert" wx:if="{{showActionAlert}}">
+    <text class="action-alert-text">{{actionAlertText}}</text>
+  </view>
+
+  <!-- ===== Flip 7 特效 ===== -->
+  <view class="flip7-mask" wx:if="{{showFlip7Effect && flip7Info}}">
+    <view class="flip7-container">
+      <view class="flip7-particles">
+        <view class="flip7-particle fp1"></view>
+        <view class="flip7-particle fp2"></view>
+        <view class="flip7-particle fp3"></view>
+        <view class="flip7-particle fp4"></view>
+        <view class="flip7-particle fp5"></view>
+        <view class="flip7-particle fp6"></view>
+        <view class="flip7-particle fp7"></view>
+        <view class="flip7-particle fp8"></view>
+        <view class="flip7-particle fp9"></view>
+        <view class="flip7-particle fp10"></view>
+        <view class="flip7-particle fp11"></view>
+        <view class="flip7-particle fp12"></view>
+      </view>
+      <view class="flip7-title-wrap">
+        <text class="flip7-title">FLIP 7!</text>
+        <view class="flip7-title-glow"></view>
+      </view>
+      <view class="flip7-player">
+        <image class="flip7-avatar" src="{{flip7Info.avatarUrl || '/assets/default-avatar.png'}}" mode="aspectFill" binderror="onAvatarError"/>
+        <text class="flip7-name">{{flip7Info.playerName}}</text>
+      </view>
+      <view class="flip7-cards">
+        <view wx:for="{{flip7Info.numbers}}" wx:key="*this" class="flip7-card flip7-card-anim-{{index}}">
+          <text class="flip7-card-val">{{item}}</text>
+        </view>
+      </view>
+      <view class="flip7-score-wrap">
+        <text class="flip7-score">获得 {{flip7Info.score}} 分</text>
+        <text class="flip7-bonus">含 +15 奖励</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- ===== 选目标弹窗 ===== -->
+  <view class="modal-mask" wx:if="{{showTargetModal}}" bindtap="onMaskTap">
+    <view class="modal-box" catchtap="noop">
+      <text class="modal-title">{{targetModalTitle}}</text>
+      <view class="modal-timer">
+        <text class="timer-text">{{targetCountdown}}s</text>
+        <view class="timer-bar">
+          <view class="timer-fill timer-fill-warn" style="width: {{targetCountdown / 30 * 100}}%"></view>
+        </view>
+      </view>
+      <view class="target-list">
+        <view
+          wx:for="{{eligibleTargets}}"
+          wx:key="id"
+          class="target-item {{selectedTarget === item.id ? 'target-selected' : ''}}"
+          bindtap="onSelectTarget"
+          data-id="{{item.id}}"
+        >
+          <image class="target-avatar" src="{{item.avatarUrl || '/assets/default-avatar.png'}}" mode="aspectFill" binderror="onAvatarError"/>
+          <view class="target-info">
+            <view class="target-name-row">
+              <text class="target-name">{{item.name}}</text>
+              <text class="target-you" wx:if="{{item.id === myOpenid}}">(我)</text>
+            </view>
+            <text class="target-scores">本轮 {{item.previewScore}} · 总分 {{item.totalScore}}</text>
+          </view>
+          <view class="target-check" wx:if="{{selectedTarget === item.id}}">✓</view>
+        </view>
+      </view>
+      <button
+        class="btn btn-confirm"
+        bindtap="onConfirmTarget"
+        disabled="{{!selectedTarget || resolvingAction}}"
+        loading="{{resolvingAction}}"
+      >
+        确定
+      </button>
+    </view>
+  </view>
+
+  <!-- ===== 轮次结算弹窗 ===== -->
+  <view class="modal-mask" wx:if="{{showRoundEndModal}}">
+    <view class="modal-box round-end-box">
+      <text class="modal-title">第 {{round}} 轮结算</text>
+      <view class="round-scores">
+        <view wx:for="{{roundResults}}" wx:key="id" class="round-score-item">
+          <image class="rs-avatar" src="{{item.avatarUrl || '/assets/default-avatar.png'}}" mode="aspectFill" binderror="onAvatarError"/>
+          <text class="rs-name">{{item.name}}</text>
+          <text class="rs-status {{item.status}}">{{item.status === 'stayed' ? '停留' : item.status === 'busted' ? '爆牌' : item.status === 'left' ? '已离开' : ''}}</text>
+          <text class="rs-score {{item.status === 'busted' || item.status === 'left' ? 'text-muted' : 'text-gold'}}">{{item.status === 'busted' || item.status === 'left' ? '+0' : '+' + item.roundScore}}</text>
+          <text class="rs-total">共 {{item.totalScore}}</text>
+        </view>
+      </view>
+      <view class="round-end-timer">
+        <text class="round-timer-text">{{roundEndCountdown}}s 后自动开始下一轮</text>
+        <view class="timer-bar mt-8">
+          <view class="timer-fill" style="width: {{roundEndCountdown / 15 * 100}}%"></view>
+        </view>
+      </view>
+      <button
+        class="btn btn-next-round"
+        wx:if="{{isHost}}"
+        bindtap="onNextRound"
+        loading="{{startingNextRound}}"
+      >
+        立即开始下一轮
+      </button>
+    </view>
+  </view>
+
+  <!-- ===== 表情冷却提示（FEAT-01）===== -->
+  <view class="emoji-cooldown-toast" wx:if="{{showEmojiCooldown}}">
+    <text>冷却中，3秒后再试</text>
+  </view>
+
+  <!-- ===== 飘过表情容器（FEAT-01）===== -->
+  <view class="flying-emoji-container">
+    <view
+      wx:for="{{flyingEmojis}}"
+      wx:key="key"
+      class="flying-emoji"
+      style="left:{{item.x}}rpx;top:{{item.y}}rpx;"
+      animation="{{item.animation}}"
+    >
+      <view class="flying-emoji-icon">{{item.icon}}</view>
+    </view>
+  </view>
+
+  <!-- ===== 游戏结束弹窗 ===== -->
+  <view class="modal-mask" wx:if="{{showGameOverModal}}">
+    <view class="modal-box game-over-box">
+      <text class="game-over-title">游戏结束！</text>
+      <view class="winners-section">
+        <text class="winners-label">获胜者</text>
+        <view wx:for="{{winners}}" wx:key="id" class="winner-item">
+          <image class="winner-avatar" src="{{item.avatarUrl || '/assets/default-avatar.png'}}" mode="aspectFill" binderror="onAvatarError"/>
+          <text class="winner-name">{{item.name}}</text>
+          <text class="winner-score">{{item.totalScore}} 分</text>
+        </view>
+      </view>
+      <view class="final-scores">
+        <text class="final-scores-title">最终排名</text>
+        <view wx:for="{{finalRanking}}" wx:key="id" class="rank-item">
+          <text class="rank-num">{{index + 1}}</text>
+          <text class="rank-name">{{item.name}}</text>
+          <text class="rank-score">{{item.totalScore}} 分</text>
+        </view>
+      </view>
+      <button class="btn btn-new-game" wx:if="{{isHost}}" bindtap="onNewGame">
+        开启新局
+      </button>
+      <button class="btn btn-new-game btn-disabled" wx:if="{{!isHost}}" disabled="{{true}}">
+        等待房主开启新局…
+      </button>
+      <button class="btn btn-back-room" bindtap="onExitRoom">
+        退出房间
+      </button>
+    </view>
+  </view>
+
+</view>

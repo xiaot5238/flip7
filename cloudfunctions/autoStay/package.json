@@ -1,0 +1,9 @@
+{
+  "name": "autoStay",
+  "version": "1.0.0",
+  "description": "服务端超时自动 Stay（防掉线卡死）",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

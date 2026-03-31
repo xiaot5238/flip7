@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flip 7 — 页面预览</title>
+<style>
+/* =====================================================
+   预览壳：桌面端模拟手机屏幕
+   750rpx → 375px（iPhone 14 Pro 物理宽度）
+   ===================================================== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: #0a0a14;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-family: -apple-system, 'PingFang SC', 'Helvetica Neue', sans-serif;
+  min-height: 100vh;
+  padding: 24px 16px 40px;
+}
+
+/* 页面切换 Tab */
+.tabs {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.tab {
+  padding: 8px 24px;
+  border-radius: 20px;
+  background: #16213e;
+  color: #8899aa;
+  border: 2px solid #223344;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  transition: all 0.2s;
+}
+.tab.active {
+  background: #e94560;
+  color: white;
+  border-color: #e94560;
+}
+
+/* 手机外壳 */
+.phone {
+  width: 375px;
+  height: 812px;
+  background: #1a1a2e;
+  border-radius: 44px;
+  border: 8px solid #2a2a3e;
+  box-shadow: 0 30px 80px rgba(0,0,0,0.8), inset 0 1px 0 rgba(255,255,255,0.1);
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 状态栏 */
+.status-bar {
+  height: 44px;
+  background: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  flex-shrink: 0;
+  z-index: 10;
+}
+.status-time { font-size: 15px; font-weight: 600; color: #e0e0e0; }
+.status-icons { font-size: 13px; color: #e0e0e0; display: flex; gap: 6px; align-items: center; }
+
+/* 内容区 */
+.page { display: none; flex: 1; overflow: hidden; flex-direction: column; }
+.page.active { display: flex; }
+
+/* 导航栏 */
+.nav-bar {
+  height: 44px;
+  background: #16213e;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-bottom: 1px solid #223;
+}
+.nav-title { font-size: 17px; font-weight: 600; color: #e0e0e0; }
+
+/* =====================================================
+   全局样式（rpx → px，1rpx ≈ 0.5px）
+   ===================================================== */
+.scroll { overflow-y: auto; flex: 1; }
+.scroll::-webkit-scrollbar { width: 0; }
+
+/* =====================================================
+   首页 index
+   ===================================================== */
+.index-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 28px 20px 0;
+  overflow-y: auto;
+}
+.index-page::-webkit-scrollbar { width: 0; }
+
+.logo-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 28px;
+}
+.logo-badge {
+  width: 96px;
+  height: 96px;
+  background: linear-gradient(135deg, #e94560, #c0392b);
+  border-radius: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 32px rgba(233,69,96,0.5);
+  margin-bottom: 14px;
+}
+.logo-num {
+  font-size: 56px;
+  font-weight: 900;
+  color: white;
+  line-height: 1;
+}
+.logo-title {
+  font-size: 32px;
+  font-weight: 900;
+  color: #e0e0e0;
+  letter-spacing: 6px;
+  margin-bottom: 6px;
+}
+.logo-sub {
+  font-size: 13px;
+  color: #8899aa;
+  letter-spacing: 2px;
+}
+
+.user-section {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #16213e;
+  border-radius: 16px;
+  padding: 12px 20px;
+  width: 100%;
+  margin-bottom: 24px;
+  border: 1px solid #2a3a5e;
+}
+.user-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #334;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  color: #8899aa;
+  flex-shrink: 0;
+}
+.user-name { font-size: 15px; font-weight: 600; color: #e0e0e0; }
+
+.action-section { width: 100%; display: flex; flex-direction: column; gap: 14px; margin-bottom: 24px; }
+
+.btn-create {
+  width: 100%;
+  height: 52px;
+  background: linear-gradient(135deg, #e94560, #c0392b);
+  color: white;
+  border: none;
+  border-radius: 16px;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+  letter-spacing: 2px;
+  box-shadow: 0 4px 16px rgba(233,69,96,0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.btn-create:hover { opacity: 0.9; transform: translateY(-1px); }
+
+.join-section { display: flex; gap: 10px; align-items: center; }
+.join-input {
+  flex: 1;
+  height: 52px;
+  background: #16213e;
+  border: 2px solid #334466;
+  border-radius: 14px;
+  padding: 0 16px;
+  font-size: 18px;
+  color: #e0e0e0;
+  letter-spacing: 4px;
+  text-align: center;
+  outline: none;
+}
+.join-input::placeholder { color: #334455; font-size: 14px; letter-spacing: 1px; }
+.join-input:focus { border-color: #e94560; }
+.btn-join {
+  height: 52px;
+  padding: 0 20px;
+  background: #16213e;
+  color: #e0e0e0;
+  border: 2px solid #334466;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn-join:hover { border-color: #e94560; color: #e94560; }
+
+.rules-section {
+  width: 100%;
+  background: #16213e;
+  border-radius: 16px;
+  padding: 16px 20px;
+  border: 1px solid #2a3a5e;
+}
+.rules-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #8899aa;
+  margin-bottom: 12px;
+  letter-spacing: 1px;
+}
+.rule-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 5px 0;
+}
+.rule-dot { color: #e94560; font-size: 10px; margin-top: 4px; flex-shrink: 0; }
+.rule-text { font-size: 13px; color: #aabbcc; line-height: 1.6; }
+
+/* =====================================================
+   等待室 room
+   ===================================================== */
+.room-page {
+  display: flex;
+  flex-direction: column;
+  background: #1a1a2e;
+  overflow: hidden;
+  height: 100%;
+}
+
+.room-header {
+  background: #16213e;
+  padding: 16px 20px;
+  border-bottom: 1px solid #223;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  flex-direction: column;
+}
+.room-label { font-size: 12px; color: #8899aa; letter-spacing: 2px; margin-bottom: 4px; }
+.room-code {
+  font-size: 36px;
+  font-weight: 900;
+  color: #e0e0e0;
+  letter-spacing: 10px;
+  cursor: pointer;
+}
+.room-copy-hint { font-size: 11px; color: #e94560; margin-top: 2px; }
+.room-players-hint { font-size: 13px; color: #8899aa; margin-top: 4px; }
+
+.seats-section { padding: 16px 20px 0; flex-shrink: 0; }
+.section-title {
+  font-size: 13px;
+  color: #8899aa;
+  letter-spacing: 1px;
+  margin-bottom: 12px;
+  font-weight: 600;
+}
+
+.seats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.seat-cell {
+  aspect-ratio: 1;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #223344;
+  cursor: pointer;
+  transition: all 0.2s;
+  padding: 8px;
+}
+.seat-cell:hover { border-color: #4a5a7e; }
+
+.seat-empty { background: #13192e; border-style: dashed; }
+.seat-empty:hover { border-color: #e94560; background: #1a1f2e; }
+
+.seat-taken { background: #16213e; border-color: #2a3a5e; }
+.seat-mine { background: #1e2a3e; border-color: #e94560; border-width: 2px; }
+
+.seat-num { font-size: 22px; font-weight: 900; color: #334455; margin-bottom: 4px; }
+.seat-empty-text { font-size: 11px; color: #334455; }
+
+.seat-player-content { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; }
+.seat-avatar { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; background: #334; font-size: 18px; display: flex; align-items: center; justify-content: center; }
+.seat-name { font-size: 12px; color: #ccd; font-weight: 600; text-align: center; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seat-host-badge, .seat-mine-badge {
+  font-size: 10px;
+  padding: 1px 8px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+.seat-host-badge { background: #e94560; color: white; }
+.seat-mine-badge { background: rgba(233,69,96,0.3); color: #e94560; border: 1px solid #e94560; }
+
+.unseated-section { padding: 12px 20px; flex-shrink: 0; }
+.unseated-list { display: flex; flex-direction: column; gap: 8px; }
+.unseated-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #16213e;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid #2a3a5e;
+}
+.unseated-avatar { width: 32px; height: 32px; border-radius: 50%; background: #334; font-size: 14px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.unseated-name { flex: 1; font-size: 14px; color: #aabbcc; }
+.host-tag { font-size: 10px; background: #e94560; color: white; padding: 1px 8px; border-radius: 8px; }
+
+.room-action {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  padding: 16px 20px 24px;
+}
+.btn-start {
+  width: 100%;
+  height: 52px;
+  background: linear-gradient(135deg, #4caf50, #2e7d32);
+  color: white;
+  border: none;
+  border-radius: 16px;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(76,175,80,0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.btn-start:hover { opacity: 0.9; }
+.btn-start-disabled { background: #1e2e1e; color: #4a5e4a; box-shadow: none; cursor: default; }
+
+.waiting-hint { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.waiting-text { font-size: 15px; color: #8899aa; }
+.waiting-dots { display: flex; gap: 6px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: #334455; animation: dotPulse 1.4s infinite ease-in-out; }
+.dot1 { animation-delay: 0s; }
+.dot2 { animation-delay: 0.2s; }
+.dot3 { animation-delay: 0.4s; }
+@keyframes dotPulse { 0%,80%,100% { background: #334455; } 40% { background: #e94560; } }
+
+/* =====================================================
+   游戏页 game
+   ===================================================== */
+.game-page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+.game-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px;
+  background: #16213e;
+  border-bottom: 1px solid #223;
+  flex-shrink: 0;
+}
+.header-left { display: flex; flex-direction: column; }
+.round-label { font-size: 14px; font-weight: 700; color: #e0e0e0; }
+.pile-label { font-size: 11px; color: #8899aa; }
+.header-center { flex: 1; text-align: center; }
+.turn-hint {
+  font-size: 14px;
+  font-weight: 700;
+  color: #e94560;
+  animation: pulse 1.5s infinite;
+}
+.turn-other { color: #8899aa; animation: none; }
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.55; } }
+.header-right { min-width: 40px; text-align: right; }
+.f3-badge {
+  background: #e94560;
+  color: white;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 7px;
+  border-radius: 10px;
+}
+
+.players-scroll {
+  flex: 1;
+  overflow-y: auto;
+}
+.players-scroll::-webkit-scrollbar { width: 0; }
+
+.players-list {
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.player-card {
+  background: #16213e;
+  border-radius: 14px;
+  padding: 10px 12px;
+  border: 1.5px solid #223344;
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.2s;
+}
+.player-card.current-turn {
+  border-color: #e94560;
+  box-shadow: 0 0 10px rgba(233,69,96,0.25);
+}
+.player-card.my-card { background: #1a2a3e; }
+.player-card.busted { opacity: 0.5; }
+.player-card.stayed { border-color: #4caf50; }
+
+.turn-indicator {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: #e94560;
+  border-radius: 3px 0 0 3px;
+}
+
+.pc-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.pc-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1.5px solid #334466;
+  flex-shrink: 0;
+  object-fit: cover;
+  background: #334;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pc-info { flex: 1; }
+.pc-name-row { display: flex; align-items: center; gap: 5px; }
+.pc-name { font-size: 14px; font-weight: 600; color: #e0e0e0; }
+.pc-you { font-size: 11px; color: #e94560; }
+.pc-host { background: #e94560; color: white; font-size: 9px; padding: 1px 5px; border-radius: 4px; }
+.pc-status-row { display: flex; align-items: center; gap: 6px; margin-top: 3px; }
+.status-badge { font-size: 11px; padding: 1px 7px; border-radius: 10px; }
+.status-active  { background: #1e4a3e; color: #4caf50; }
+.status-stayed  { background: #1e3a4a; color: #64b5f6; }
+.status-busted  { background: #3a1e1e; color: #e57373; }
+.pc-round-score { font-size: 11px; color: #f5c518; }
+
+.pc-total { display: flex; flex-direction: column; align-items: center; min-width: 40px; }
+.total-score { font-size: 20px; font-weight: 900; color: #f5c518; line-height: 1; }
+.total-label { font-size: 10px; color: #556677; }
+
+.pc-area { display: flex; flex-direction: column; gap: 5px; }
+.area-numbers { display: flex; flex-wrap: wrap; gap: 4px; }
+.num-card {
+  width: 30px;
+  height: 40px;
+  background: linear-gradient(160deg, #ffffff, #e8e8e8);
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0.5px 1px 3px rgba(0,0,0,0.4);
+}
+.num-card-val { font-size: 14px; font-weight: 900; color: #1a1a2e; }
+.area-empty-text { font-size: 11px; color: #334455; font-style: italic; }
+
+.area-modifiers { display: flex; flex-wrap: wrap; gap: 4px; }
+.mod-card {
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 700;
+}
+.mod-plus { background: #1e4a2e; color: #4caf50; border: 1px solid #2e6a3e; }
+.mod-x2   { background: #4a1e3e; color: #e91e8c; border: 1px solid #6a2e5e; }
+.mod-sc   { background: #4a3a1e; color: #f5c518; border: 1px solid #6a5a2e; }
+
+.pc-preview { display: flex; align-items: center; gap: 4px; margin-top: 4px; }
+.preview-label { font-size: 11px; color: #556677; }
+.preview-score { font-size: 13px; font-weight: 700; color: #8899ff; }
+
+/* 操作区 */
+.action-bar {
+  flex-shrink: 0;
+  background: #0f1a2e;
+  border-top: 1px solid #223;
+  padding: 8px 16px 16px;
+}
+.action-timer { margin-bottom: 8px; }
+.timer-text { font-size: 13px; color: #8899aa; display: block; margin-bottom: 4px; }
+.timer-bar { height: 4px; background: #223344; border-radius: 2px; overflow: hidden; }
+.timer-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #4caf50, #8bc34a);
+  border-radius: 2px;
+  transition: width 1s linear;
+}
+.timer-fill-warn { background: linear-gradient(90deg, #e94560, #ff7043); }
+.action-buttons { display: flex; gap: 12px; }
+.btn-hit, .btn-stay {
+  flex: 1;
+  height: 52px;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+  border: none;
+  gap: 2px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.btn-hit { background: linear-gradient(135deg, #e94560, #c0392b); color: white; box-shadow: 0 2px 8px rgba(233,69,96,0.4); }
+.btn-stay { background: linear-gradient(135deg, #2196f3, #1565c0); color: white; box-shadow: 0 2px 8px rgba(33,150,243,0.4); }
+.btn-hit:hover, .btn-stay:hover { opacity: 0.88; transform: translateY(-1px); }
+.btn-icon { font-size: 16px; }
+
+/* 日志区 */
+.log-section {
+  flex-shrink: 0;
+  height: 70px;
+  background: #0d1525;
+  border-top: 1px solid #1a2540;
+  overflow-y: auto;
+  padding: 6px 12px;
+}
+.log-section::-webkit-scrollbar { width: 0; }
+.log-item { padding: 3px 0; border-bottom: 1px solid #1a2540; }
+.log-msg { font-size: 11px; color: #667788; line-height: 1.5; }
+.log-empty { padding: 10px 0; text-align: center; font-size: 11px; color: #334455; }
+
+/* 弹窗 */
+.modal-mask {
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,0.75);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+.modal-box {
+  width: 88%;
+  background: #16213e;
+  border-radius: 20px;
+  padding: 24px 20px 20px;
+  border: 1.5px solid #2a3a5e;
+  max-height: 80%;
+  overflow-y: auto;
+}
+.modal-box::-webkit-scrollbar { width: 0; }
+.modal-title { font-size: 18px; font-weight: 700; color: #e0e0e0; display: block; text-align: center; margin-bottom: 16px; }
+.modal-timer { margin-bottom: 14px; }
+
+.target-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+.target-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #0f1a2e;
+  border-radius: 12px;
+  padding: 10px 14px;
+  border: 1.5px solid #223344;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.target-item:hover { border-color: #e94560; }
+.target-item.target-selected { border-color: #e94560; background: #1e1a2e; }
+.target-avatar { width: 32px; height: 32px; border-radius: 50%; background: #334; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+.target-name { flex: 1; font-size: 14px; color: #e0e0e0; }
+.target-you { font-size: 11px; color: #8899aa; }
+.target-check { color: #e94560; font-size: 16px; font-weight: 700; }
+.btn-confirm {
+  width: 100%;
+  height: 48px;
+  background: linear-gradient(135deg, #e94560, #c0392b);
+  color: white;
+  font-size: 16px;
+  font-weight: 700;
+  border-radius: 12px;
+  border: none;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+}
+.btn-confirm:hover { opacity: 0.9; }
+
+.round-scores { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+.round-score-item { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #1a2540; }
+.rs-avatar { width: 28px; height: 28px; border-radius: 50%; background: #334; font-size: 12px; display: flex; align-items: center; justify-content: center; }
+.rs-name { flex: 1; font-size: 13px; color: #cdd; }
+.rs-status { font-size: 11px; color: #8899aa; width: 32px; text-align: center; }
+.rs-score { font-size: 14px; font-weight: 700; width: 44px; text-align: right; }
+.rs-total { font-size: 11px; color: #8899aa; width: 56px; text-align: right; }
+.text-muted { color: #556677; }
+.text-gold { color: #f5c518; }
+
+.round-end-timer { margin-bottom: 12px; }
+.round-timer-text { font-size: 12px; color: #8899aa; display: block; text-align: center; margin-bottom: 4px; }
+.mt-8 { margin-top: 4px; }
+.btn-next-round {
+  width: 100%;
+  height: 48px;
+  background: linear-gradient(135deg, #4caf50, #2e7d32);
+  color: white;
+  font-size: 15px;
+  font-weight: 700;
+  border-radius: 12px;
+  border: none;
+  cursor: pointer;
+  margin-top: 4px;
+  display: flex; align-items: center; justify-content: center;
+}
+
+.game-over-title { font-size: 26px; font-weight: 900; color: #f5c518; display: block; text-align: center; margin-bottom: 20px; text-shadow: 0 1px 8px rgba(245,197,24,0.4); }
+.winners-section { background: #0f1a2e; border-radius: 12px; padding: 14px; margin-bottom: 16px; border: 1.5px solid #f5c518; }
+.winners-label { font-size: 12px; color: #f5c518; display: block; margin-bottom: 10px; font-weight: 600; }
+.winner-item { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+.winner-avatar { width: 36px; height: 36px; border-radius: 50%; background: #334; font-size: 16px; display: flex; align-items: center; justify-content: center; border: 2px solid #f5c518; }
+.winner-name { flex: 1; font-size: 15px; font-weight: 700; color: #f5c518; }
+.winner-score { font-size: 14px; color: #f5c518; }
+.final-scores { margin-bottom: 16px; }
+.final-scores-title { font-size: 12px; color: #8899aa; display: block; margin-bottom: 10px; }
+.rank-item { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid #1a2540; }
+.rank-num { font-size: 14px; font-weight: 700; color: #8899aa; width: 20px; }
+.rank-name { flex: 1; font-size: 13px; color: #cdd; }
+.rank-score { font-size: 13px; color: #f5c518; }
+.btn-new-game, .btn-back-room {
+  width: 100%;
+  height: 48px;
+  border-radius: 12px;
+  border: none;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 8px;
+  display: flex; align-items: center; justify-content: center;
+}
+.btn-new-game { background: linear-gradient(135deg, #e94560, #c0392b); color: white; }
+.btn-back-room { background: #16213e; color: #8899aa; border: 1.5px solid #334466; }
+</style>
+</head>
+<body>
+
+<!-- Tab 切换 -->
+<div class="tabs">
+  <div class="tab active" onclick="showPage('index')">首页 index</div>
+  <div class="tab" onclick="showPage('room')">等待室 room</div>
+  <div class="tab" onclick="showPage('game-playing')">游戏中 game</div>
+  <div class="tab" onclick="showPage('game-modal')">选目标弹窗</div>
+  <div class="tab" onclick="showPage('game-round-end')">轮次结算</div>
+  <div class="tab" onclick="showPage('game-over')">游戏结束</div>
+</div>
+
+<!-- 手机外壳 -->
+<div class="phone">
+  <!-- 状态栏 -->
+  <div class="status-bar">
+    <span class="status-time">9:41</span>
+    <div class="status-icons">
+      <span>●●●</span>
+      <span>WiFi</span>
+      <span>100%</span>
+    </div>
+  </div>
+
+  <!-- 导航栏 -->
+  <div class="nav-bar">
+    <span class="nav-title">Flip 7</span>
+  </div>
+
+  <!-- ===== 首页 ===== -->
+  <div class="page active" id="page-index">
+    <div class="index-page scroll">
+      <div class="logo-section">
+        <div class="logo-badge"><span class="logo-num">7</span></div>
+        <span class="logo-title">FLIP 7</span>
+        <span class="logo-sub">2 ~ 6 人联机桌游</span>
+      </div>
+
+      <div class="user-section">
+        <div class="user-avatar">😊</div>
+        <span class="user-name">小明</span>
+      </div>
+
+      <div class="action-section">
+        <button class="btn-create">创 建 房 间</button>
+        <div class="join-section">
+          <input class="join-input" placeholder="输入 6 位房间码" maxlength="6" value="123456" />
+          <button class="btn-join">加入</button>
+        </div>
+      </div>
+
+      <div class="rules-section">
+        <div class="rules-title">游戏规则简介</div>
+        <div class="rule-item"><span class="rule-dot">●</span><span class="rule-text">收集不重复的数字牌，数字越多越高分</span></div>
+        <div class="rule-item"><span class="rule-dot">●</span><span class="rule-text">集齐 7 张数字牌触发 Flip 7，获 +15 奖励</span></div>
+        <div class="rule-item"><span class="rule-dot">●</span><span class="rule-text">抽到重复数字直接爆牌，本轮得分清零</span></div>
+        <div class="rule-item"><span class="rule-dot">●</span><span class="rule-text">总分最先达到 200 分的玩家获胜</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 等待室 ===== -->
+  <div class="page" id="page-room">
+    <div class="room-page">
+      <div class="room-header">
+        <span class="room-label">房 间 码</span>
+        <span class="room-code">738291</span>
+        <span class="room-copy-hint">点击复制</span>
+        <span class="room-players-hint">3 / 4 人已选座</span>
+      </div>
+      <div class="seats-section">
+        <div class="section-title">选择座位</div>
+        <div class="seats-grid">
+          <!-- 座位1：我的 -->
+          <div class="seat-cell seat-mine">
+            <div class="seat-player-content">
+              <div class="seat-avatar">😊</div>
+              <span class="seat-name">小明</span>
+              <span class="seat-mine-badge">我</span>
+            </div>
+          </div>
+          <!-- 座位2：他人 -->
+          <div class="seat-cell seat-taken">
+            <div class="seat-player-content">
+              <div class="seat-avatar">🎮</div>
+              <span class="seat-name">小红</span>
+              <span class="seat-host-badge">房主</span>
+            </div>
+          </div>
+          <!-- 座位3：他人 -->
+          <div class="seat-cell seat-taken">
+            <div class="seat-player-content">
+              <div class="seat-avatar">🎲</div>
+              <span class="seat-name">阿强</span>
+            </div>
+          </div>
+          <!-- 座位4：空 -->
+          <div class="seat-cell seat-empty">
+            <div class="seat-empty-content" style="display:flex;flex-direction:column;align-items:center">
+              <span class="seat-num">4</span>
+              <span class="seat-empty-text">空座</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="unseated-section">
+        <div class="section-title">在房间中（未选座）</div>
+        <div class="unseated-list">
+          <div class="unseated-item">
+            <div class="unseated-avatar">🐼</div>
+            <span class="unseated-name">熊猫</span>
+          </div>
+        </div>
+      </div>
+      <div class="room-action">
+        <span class="waiting-text" style="color:#8899aa;font-size:14px;text-align:center;width:100%">等待房主开始游戏…</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 游戏中 ===== -->
+  <div class="page" id="page-game-playing">
+    <div class="game-page">
+      <div class="game-header">
+        <div class="header-left">
+          <span class="round-label">第 3 轮</span>
+          <span class="pile-label">牌堆不可见</span>
+        </div>
+        <div class="header-center">
+          <span class="turn-hint">轮到你了！</span>
+        </div>
+        <div class="header-right"></div>
+      </div>
+
+      <div class="players-scroll">
+        <div class="players-list">
+
+          <!-- 我的牌（当前回合 + active） -->
+          <div class="player-card current-turn my-card">
+            <div class="turn-indicator"></div>
+            <div class="pc-header">
+              <div class="pc-avatar">😊</div>
+              <div class="pc-info">
+                <div class="pc-name-row">
+                  <span class="pc-name">小明</span>
+                  <span class="pc-you">(我)</span>
+                </div>
+                <div class="pc-status-row">
+                  <span class="status-badge status-active">在场</span>
+                </div>
+              </div>
+              <div class="pc-total">
+                <span class="total-score">84</span>
+                <span class="total-label">总分</span>
+              </div>
+            </div>
+            <div class="pc-area">
+              <div class="area-numbers">
+                <div class="num-card"><span class="num-card-val">3</span></div>
+                <div class="num-card"><span class="num-card-val">7</span></div>
+                <div class="num-card"><span class="num-card-val">11</span></div>
+              </div>
+              <div class="area-modifiers">
+                <div class="mod-card mod-plus">+6</div>
+                <div class="mod-card mod-x2">×2</div>
+                <div class="mod-card mod-sc">SC</div>
+              </div>
+            </div>
+            <div class="pc-preview">
+              <span class="preview-label">预估</span>
+              <span class="preview-score">48</span>
+            </div>
+          </div>
+
+          <!-- 玩家B：已Stay -->
+          <div class="player-card stayed">
+            <div class="pc-header">
+              <div class="pc-avatar">🎮</div>
+              <div class="pc-info">
+                <div class="pc-name-row">
+                  <span class="pc-name">小红</span>
+                  <span class="pc-host">房主</span>
+                </div>
+                <div class="pc-status-row">
+                  <span class="status-badge status-stayed">停留</span>
+                  <span class="pc-round-score">本轮 +32</span>
+                </div>
+              </div>
+              <div class="pc-total">
+                <span class="total-score">127</span>
+                <span class="total-label">总分</span>
+              </div>
+            </div>
+            <div class="pc-area">
+              <div class="area-numbers">
+                <div class="num-card"><span class="num-card-val">2</span></div>
+                <div class="num-card"><span class="num-card-val">6</span></div>
+                <div class="num-card"><span class="num-card-val">8</span></div>
+              </div>
+              <div class="area-modifiers">
+                <div class="mod-card mod-plus">+8</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 玩家C：爆牌 -->
+          <div class="player-card busted">
+            <div class="pc-header">
+              <div class="pc-avatar">🎲</div>
+              <div class="pc-info">
+                <div class="pc-name-row"><span class="pc-name">阿强</span></div>
+                <div class="pc-status-row">
+                  <span class="status-badge status-busted">爆牌</span>
+                  <span class="pc-round-score" style="color:#e57373">本轮 +0</span>
+                </div>
+              </div>
+              <div class="pc-total">
+                <span class="total-score">56</span>
+                <span class="total-label">总分</span>
+              </div>
+            </div>
+            <div class="pc-area">
+              <div class="area-empty-text">无牌</div>
+            </div>
+          </div>
+
+          <!-- 玩家D：active，无牌 -->
+          <div class="player-card">
+            <div class="pc-header">
+              <div class="pc-avatar">🐼</div>
+              <div class="pc-info">
+                <div class="pc-name-row"><span class="pc-name">熊猫</span></div>
+                <div class="pc-status-row">
+                  <span class="status-badge status-active">在场</span>
+                </div>
+              </div>
+              <div class="pc-total">
+                <span class="total-score">0</span>
+                <span class="total-label">总分</span>
+              </div>
+            </div>
+            <div class="pc-area">
+              <div class="area-numbers">
+                <div class="num-card"><span class="num-card-val">5</span></div>
+                <div class="num-card"><span class="num-card-val">9</span></div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- 操作区 -->
+      <div class="action-bar">
+        <div class="action-timer">
+          <span class="timer-text">23s</span>
+          <div class="timer-bar">
+            <div class="timer-fill" style="width:77%"></div>
+          </div>
+        </div>
+        <div class="action-buttons">
+          <button class="btn-hit"><span class="btn-icon">🎴</span><span>HIT</span></button>
+          <button class="btn-stay"><span class="btn-icon">✋</span><span>STAY</span></button>
+        </div>
+      </div>
+
+      <!-- 日志 -->
+      <div class="log-section">
+        <div class="log-item"><span class="log-msg">小红 Stay，得 32 分</span></div>
+        <div class="log-item"><span class="log-msg">阿强 抽到数字 7（重复！爆牌！）</span></div>
+        <div class="log-item"><span class="log-msg">小明 抽到了 ×2</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 选目标弹窗 ===== -->
+  <div class="page" id="page-game-modal">
+    <div class="game-page">
+      <div class="game-header">
+        <div class="header-left"><span class="round-label">第 3 轮</span></div>
+        <div class="header-center"><span class="turn-other">等待选择目标</span></div>
+        <div class="header-right"><span class="f3-badge">F3 ×2</span></div>
+      </div>
+      <div class="players-scroll">
+        <div class="players-list">
+          <div class="player-card current-turn my-card">
+            <div class="turn-indicator"></div>
+            <div class="pc-header">
+              <div class="pc-avatar">😊</div>
+              <div class="pc-info">
+                <div class="pc-name-row"><span class="pc-name">小明</span><span class="pc-you">(我)</span></div>
+                <div class="pc-status-row"><span class="status-badge status-active">在场</span></div>
+              </div>
+              <div class="pc-total"><span class="total-score">84</span><span class="total-label">总分</span></div>
+            </div>
+            <div class="pc-area"><div class="area-numbers">
+              <div class="num-card"><span class="num-card-val">3</span></div>
+              <div class="num-card"><span class="num-card-val">7</span></div>
+            </div></div>
+          </div>
+          <div class="player-card"><div class="pc-header">
+            <div class="pc-avatar">🎮</div>
+            <div class="pc-info"><div class="pc-name-row"><span class="pc-name">小红</span></div><div class="pc-status-row"><span class="status-badge status-active">在场</span></div></div>
+            <div class="pc-total"><span class="total-score">127</span><span class="total-label">总分</span></div>
+          </div></div>
+        </div>
+      </div>
+      <!-- Freeze! 弹窗 -->
+      <div class="modal-mask" style="position:absolute">
+        <div class="modal-box">
+          <span class="modal-title">Freeze! — 选择目标</span>
+          <div class="modal-timer">
+            <span class="timer-text">24s</span>
+            <div class="timer-bar"><div class="timer-fill timer-fill-warn" style="width:80%"></div></div>
+          </div>
+          <div class="target-list">
+            <div class="target-item target-selected" onclick="selectTarget(this)">
+              <div class="target-avatar">😊</div>
+              <span class="target-name">小明</span>
+              <span class="target-you">(我)</span>
+              <span class="target-check">✓</span>
+            </div>
+            <div class="target-item" onclick="selectTarget(this)">
+              <div class="target-avatar">🎮</div>
+              <span class="target-name">小红</span>
+            </div>
+            <div class="target-item" onclick="selectTarget(this)">
+              <div class="target-avatar">🐼</div>
+              <span class="target-name">熊猫</span>
+            </div>
+          </div>
+          <button class="btn-confirm">确定</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 轮次结算 ===== -->
+  <div class="page" id="page-game-round-end">
+    <div class="game-page">
+      <div class="game-header">
+        <div class="header-left"><span class="round-label">第 3 轮</span></div>
+        <div class="header-center"><span class="turn-other">本轮结束</span></div>
+        <div class="header-right"></div>
+      </div>
+      <div class="players-scroll"><div class="players-list">
+        <div class="player-card stayed"><div class="pc-header">
+          <div class="pc-avatar">😊</div>
+          <div class="pc-info"><div class="pc-name-row"><span class="pc-name">小明</span></div><div class="pc-status-row"><span class="status-badge status-stayed">停留</span></div></div>
+          <div class="pc-total"><span class="total-score">132</span><span class="total-label">总分</span></div>
+        </div></div>
+      </div></div>
+      <!-- 轮次结算弹窗 -->
+      <div class="modal-mask" style="position:absolute">
+        <div class="modal-box">
+          <span class="modal-title">第 3 轮结算</span>
+          <div class="round-scores">
+            <div class="round-score-item">
+              <div class="rs-avatar">😊</div>
+              <span class="rs-name">小明</span>
+              <span class="rs-status">停留</span>
+              <span class="rs-score text-gold">+48</span>
+              <span class="rs-total">共 132</span>
+            </div>
+            <div class="round-score-item">
+              <div class="rs-avatar">🎮</div>
+              <span class="rs-name">小红</span>
+              <span class="rs-status">停留</span>
+              <span class="rs-score text-gold">+32</span>
+              <span class="rs-total">共 159</span>
+            </div>
+            <div class="round-score-item">
+              <div class="rs-avatar">🎲</div>
+              <span class="rs-name">阿强</span>
+              <span class="rs-status" style="color:#e57373">爆牌</span>
+              <span class="rs-score text-muted">+0</span>
+              <span class="rs-total">共 56</span>
+            </div>
+            <div class="round-score-item">
+              <div class="rs-avatar">🐼</div>
+              <span class="rs-name">熊猫</span>
+              <span class="rs-status">停留</span>
+              <span class="rs-score text-gold">+14</span>
+              <span class="rs-total">共 14</span>
+            </div>
+          </div>
+          <div class="round-end-timer">
+            <span class="round-timer-text">12s 后自动开始下一轮</span>
+            <div class="timer-bar mt-8"><div class="timer-fill" style="width:80%"></div></div>
+          </div>
+          <button class="btn-next-round">立即开始下一轮</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 游戏结束 ===== -->
+  <div class="page" id="page-game-over">
+    <div class="game-page">
+      <div class="game-header">
+        <div class="header-left"><span class="round-label">第 7 轮</span></div>
+        <div class="header-center"><span class="turn-other">游戏结束</span></div>
+        <div class="header-right"></div>
+      </div>
+      <div class="players-scroll"><div class="players-list">
+        <div class="player-card stayed"><div class="pc-header">
+          <div class="pc-avatar">🎮</div>
+          <div class="pc-info"><div class="pc-name-row"><span class="pc-name">小红</span><span class="pc-host">房主</span></div><div class="pc-status-row"><span class="status-badge status-stayed">停留</span></div></div>
+          <div class="pc-total"><span class="total-score" style="color:#f5c518">213</span><span class="total-label">总分</span></div>
+        </div></div>
+      </div></div>
+      <!-- 游戏结束弹窗 -->
+      <div class="modal-mask" style="position:absolute">
+        <div class="modal-box">
+          <span class="game-over-title">🎉 游戏结束！</span>
+          <div class="winners-section">
+            <span class="winners-label">获胜者</span>
+            <div class="winner-item">
+              <div class="winner-avatar">🎮</div>
+              <span class="winner-name">小红</span>
+              <span class="winner-score">213 分</span>
+            </div>
+          </div>
+          <div class="final-scores">
+            <span class="final-scores-title">最终排名</span>
+            <div class="rank-item"><span class="rank-num">1</span><span class="rank-name">小红</span><span class="rank-score">213</span></div>
+            <div class="rank-item"><span class="rank-num">2</span><span class="rank-name">小明</span><span class="rank-score">189</span></div>
+            <div class="rank-item"><span class="rank-num">3</span><span class="rank-name">熊猫</span><span class="rank-score">142</span></div>
+            <div class="rank-item"><span class="rank-num">4</span><span class="rank-name">阿强</span><span class="rank-score">98</span></div>
+          </div>
+          <button class="btn-new-game">开启新局</button>
+          <button class="btn-back-room">返回大厅</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- .phone -->
+
+<script>
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  event.target.classList.add('active');
+}
+
+function selectTarget(el) {
+  // 同一个 target-list 内互斥选中
+  el.closest('.target-list').querySelectorAll('.target-item').forEach(item => {
+    item.classList.remove('target-selected');
+    const check = item.querySelector('.target-check');
+    if (check) check.remove();
+  });
+  el.classList.add('target-selected');
+  const check = document.createElement('span');
+  check.className = 'target-check';
+  check.textContent = '✓';
+  el.appendChild(check);
+}
+</script>
+</body>
+</html>

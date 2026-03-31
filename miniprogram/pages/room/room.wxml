@@ -1,0 +1,94 @@
+<!-- ============================================================
+     room.wxml — 等待室页面
+     ============================================================ -->
+<view class="container room-page">
+
+  <!-- 房间码头部 -->
+  <view class="room-header">
+    <text class="room-label">房间码</text>
+    <view class="room-code-wrap" bindtap="onCopyCode">
+      <text class="room-code">{{roomCode}}</text>
+      <text class="room-copy-hint">点击复制</text>
+    </view>
+    <text class="room-players-hint">{{seatedCount}}/{{maxSeats}} 人已选座</text>
+  </view>
+
+  <!-- 座位格子 -->
+  <view class="seats-section">
+    <text class="section-title">选择座位</text>
+    <view class="seats-grid">
+      <view
+        wx:for="{{seats}}"
+        wx:key="num"
+        class="seat-cell {{item.occupied && item.player.id !== myOpenid ? 'seat-taken' : ''}} {{item.player && item.player.id === myOpenid ? 'seat-mine' : ''}} {{!item.occupied ? 'seat-empty' : ''}}"
+        bindtap="onSelectSeat"
+        data-seat="{{item.num}}"
+      >
+        <!-- 空座位 -->
+        <view wx:if="{{!item.occupied}}" class="seat-empty-content">
+          <text class="seat-num">{{item.num}}</text>
+          <text class="seat-empty-text">空座</text>
+        </view>
+
+        <!-- 已占用（他人）-->
+        <view wx:elif="{{item.player.id !== myOpenid}}" class="seat-player-content">
+          <image class="seat-avatar" src="{{item.player.avatarUrl || '/assets/default-avatar.png'}}" mode="aspectFill" binderror="onAvatarError"/>
+          <text class="seat-name">{{item.player.name}}</text>
+          <view class="seat-host-badge" wx:if="{{item.player.id === hostId}}">
+            <text>房主</text>
+          </view>
+        </view>
+
+        <!-- 自己的座位 -->
+        <view wx:else class="seat-player-content seat-me">
+          <image class="seat-avatar" src="{{item.player.avatarUrl || '/assets/default-avatar.png'}}" mode="aspectFill" binderror="onAvatarError"/>
+          <text class="seat-name">{{item.player.name}}</text>
+          <text class="seat-mine-badge">我</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 未选座玩家列表 -->
+  <view class="unseated-section" wx:if="{{unseatedPlayers.length > 0}}">
+    <text class="section-title">在房间中（未选座）</text>
+    <view class="unseated-list">
+      <view
+        wx:for="{{unseatedPlayers}}"
+        wx:key="id"
+        class="unseated-item"
+        bindtap="onTapUnseated"
+        data-player-id="{{item.id}}"
+      >
+        <image class="unseated-avatar" src="{{item.avatarUrl || '/assets/default-avatar.png'}}" mode="aspectFill" binderror="onAvatarError"/>
+        <text class="unseated-name">{{item.name}}</text>
+        <view wx:if="{{item.id === hostId}}" class="host-tag">房主</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 操作区 -->
+  <view class="room-action">
+    <!-- 房主：开始游戏按钮 -->
+    <view wx:if="{{isHost}}">
+      <button
+        class="btn btn-start {{seatedCount < 2 ? 'btn-start-disabled' : ''}}"
+        bindtap="onStartGame"
+        loading="{{starting}}"
+        disabled="{{seatedCount < 2 || starting}}"
+      >
+        <text>{{seatedCount < 2 ? '至少 2 人选座才能开始' : '开始游戏'}}</text>
+      </button>
+    </view>
+    <!-- 非房主：等待提示 -->
+    <view wx:else class="waiting-hint">
+      <text class="waiting-text">等待房主开始游戏…</text>
+      <view class="waiting-dots">
+        <view class="dot dot1"></view>
+        <view class="dot dot2"></view>
+        <view class="dot dot3"></view>
+      </view>
+    </view>
+  </view>
+
+</view>

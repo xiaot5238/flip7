@@ -1,0 +1,9 @@
+{
+  "name": "giveSecondChance",
+  "version": "1.0.0",
+  "description": "超时随机送出 Second Chance",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}
